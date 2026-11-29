@@ -1,4 +1,5 @@
 import { Asset } from 'expo-asset';
+import { getRandomBytes } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
@@ -15,10 +16,19 @@ export interface Check {
 const DB_NAME = 'spike-user-0190a1b2.db'; // named by immutable user id, never e-mail
 const SECURE_KEY = 'myfiso.dek.user-0190a1b2';
 
+// Hermes has no Web Crypto `crypto.getRandomValues` (first device run crashed on it);
+// expo-crypto uses the platform CSPRNG (SecureRandom / SecRandomCopyBytes).
 function randomHex(bytes: number): string {
-  const arr = new Uint8Array(bytes);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(getRandomBytes(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function containsAscii(haystack: Uint8Array, needle: string): boolean {
+  const n = Array.from(needle, (ch) => ch.charCodeAt(0));
+  outer: for (let i = 0; i <= haystack.length - n.length; i++) {
+    for (let j = 0; j < n.length; j++) if (haystack[i + j] !== n[j]) continue outer;
+    return true;
+  }
+  return false;
 }
 
 async function attempt(fn: () => Promise<unknown>): Promise<{ ok: boolean; error?: string }> {
@@ -94,13 +104,17 @@ export async function runSqlCipherChecks(): Promise<Check[]> {
   // Raw file must not be a plain SQLite file and must not contain plaintext.
   const raw = await new File(path.startsWith('file://') ? path : `file://${path}`).bytes();
   const header = String.fromCharCode(...raw.slice(0, 15));
-  const rawText = new TextDecoder().decode(raw);
   checks.push({
     name: 'DB file has no plain "SQLite format 3" header',
     pass: header !== 'SQLite format 3',
-    detail: header,
+    detail: header.replace(/[^\x20-\x7e]/g, '.'),
   });
-  checks.push({ name: 'DB file contains no plaintext titles', pass: !rawText.includes('Deneme') });
+  // Byte search instead of TextDecoder, which Hermes may not provide.
+  checks.push({
+    name: 'DB file contains no plaintext titles',
+    pass: !containsAscii(raw, 'Deneme'),
+    detail: { fileBytes: raw.length },
+  });
 
   const noKey = await attempt(async () => {
     const d = await openWithKey(null);
