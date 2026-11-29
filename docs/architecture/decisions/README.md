@@ -11,6 +11,7 @@ ADR'lerde geçen "ilk mimari inceleme raporu" şu belgedir: [../00_ARCHITECTURE_
 | [0003](0003-pnpm-workspaces-monorepo.md) | pnpm workspaces ile monorepo | Accepted | 2026-11-29 |
 | [0004](0004-pg-boss-job-queue.md) | Arka plan işleri için pg-boss (Redis yok) | Accepted | 2026-11-29 |
 | [0005](0005-local-first-data-layer-from-v0-2.md) | Yerel öncelikli veri katmanı `v0.2`'den itibaren | Accepted | 2026-11-29 |
+| [0006](0006-local-s3-compatible-storage-tool.md) | Yerel geliştirme ve CI için S3 uyumlu depolama aracı | **Proposed** | 2026-11-29 |
 
 ## Owner kararı bekleyen konular (henüz ADR yok)
 
@@ -33,4 +34,4 @@ Bu konular ilk mimari incelemede (2026-11-29) öneri olarak sunuldu. Owner karar
   - D16 mağaza hesapları
   - D18 sürüm formatı
   - D19 gözlemlenebilirlik
-  - D20 yerel S3 aracı
+  - D20 yerel S3 aracı (öneri: ADR-0006, Proposed)
