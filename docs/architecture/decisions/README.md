@@ -12,19 +12,18 @@ ADR'lerde geçen "ilk mimari inceleme raporu" şu belgedir: [../00_ARCHITECTURE_
 | [0004](0004-pg-boss-job-queue.md) | Arka plan işleri için pg-boss (Redis yok) | Accepted | 2026-11-29 |
 | [0005](0005-local-first-data-layer-from-v0-2.md) | Yerel öncelikli veri katmanı `v0.2`'den itibaren | Accepted | 2026-11-29 |
 | [0006](0006-local-s3-compatible-storage-tool.md) | Yerel geliştirme ve CI için S3 uyumlu depolama aracı | Accepted | 2026-11-29 |
+| [0007](0007-opaque-session-tokens.md) | Sunucuda kaydı tutulan opak oturum token'ları | Accepted | 2026-11-29 |
+| [0008](0008-encrypted-local-storage-per-platform.md) | Platforma göre şifreli yerel depolama | Accepted | 2026-11-29 |
+| [0009](0009-online-only-unlock-after-logout.md) | Logout sonrası kasa yalnızca çevrimiçi girişle açılır | Accepted | 2026-11-29 |
+| [0010](0010-custom-op-log-sync.md) | Özel operation-log senkronizasyon motoru | Accepted | 2026-11-29 |
+| [0011](0011-full-metadata-on-device.md) | Kütüphane metadata'sının tamamı cihazda, görseller isteğe bağlı | Accepted | 2026-11-29 |
+| [0012](0012-no-end-to-end-encryption-in-v1.md) | `v1.0.0`'da uçtan uca şifreleme yok | Accepted | 2026-11-29 |
+| [0013](0013-email-delivery-abstraction.md) | Sağlayıcıdan bağımsız e-posta gönderimi | Accepted | 2026-11-29 |
 
 ## Owner kararı bekleyen konular (henüz ADR yok)
 
 Bu konular ilk mimari incelemede (2026-11-29) öneri olarak sunuldu. Owner kararı verilmediği için kayıt açılmadı.
 
-- **`v0.1`–`v0.2` öncesi:**
-  - D4 oturum modeli
-  - D5 web yerel depolama
-  - D6 offline kilit açma
-  - D7 sync motoru
-  - D8 cihazdaki veri kapsamı
-  - D15 E2EE kapsamı
-  - D17 e-posta sağlayıcı yaklaşımı
 - **Sonraki fazlar:**
   - D10 lisans mirası ve albüm silme
   - D11 push sağlayıcısı

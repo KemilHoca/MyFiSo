@@ -1,0 +1,38 @@
+# Değişiklik günlüğü
+
+Bu dosya [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) biçimini izler. Sürüm numaraları [SemVer](https://semver.org/lang/tr/) kurallarına göre verilir.
+
+## [Unreleased]
+
+### Eklendi
+
+- `v0.1` ve `v0.2` öncesi mimari kararlar: ADR-0007 – ADR-0013 (oturum modeli, yerel depolama, logout sonrası kilit açma, sync motoru, cihazdaki veri kapsamı, E2EE kapsamı, e-posta gönderimi).
+
+## [0.0.1] - 2026-11-29
+
+Teknik temel sürümü. Kullanıcıya yönelik bir ürün özelliği içermez.
+
+### Eklendi
+
+- pnpm 12 workspaces monorepo, Node 24 LTS, TypeScript strict, ESLint, Prettier ve Vitest yapılandırması.
+- NestJS 12 API iskeleti: `/api/v1/health`, `/api/v1/health/ready` (veritabanı kontrolü), OpenAPI belgeleri, helmet güvenlik başlıkları ve zod ile ortam değişkeni doğrulaması.
+- Prisma 7 + PostgreSQL 18 bağlantısı ve pg-boss worker iskeleti.
+- API ve worker için tek Docker imajı (root olmayan kullanıcı) ve Docker Compose geliştirme ortamı.
+- Expo SDK 58 uygulama kabuğu: Expo Router, Türkçe/İngilizce dil desteği, marka renkleri ve açık/koyu tema.
+- GitHub Actions CI: lint, typecheck, test (gerçek PostgreSQL ile), build, API Docker imajı, gitleaks ve dependency review.
+- Depo yönetişimi: AGPL-3.0 lisansı, SECURITY.md, CONTRIBUTING.md, CODEOWNERS, issue ve PR şablonları, Dependabot.
+- Mimari inceleme raporu, ADR-0001 – ADR-0006, platform spike raporu ve teknik borç kaydı.
+
+### Güvenlik
+
+- `effect` paketindeki GHSA-7589-6fvf-x4pw açığı pnpm override ile kapatıldı (TD-1).
+
+### Bilinen eksikler
+
+- Ürün uygulaması Android'de derlenip çalıştırılmadı; yalnızca spike uygulaması Android 16'da doğrulandı. `v0.1`'in ilk işi.
+- iOS'ta hiçbir test yapılmadı (cihaz ve Apple Developer üyeliği yok, D16).
+- Web şifreli depo spike'ı yalnızca Chromium'da çalıştırıldı; Safari ve Firefox `v0.2` kabul kriteri.
+- Teknik borç kalemleri için: [docs/TECH_DEBT.md](docs/TECH_DEBT.md).
+
+[Unreleased]: https://github.com/KemilHoca/MyFiSo/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/KemilHoca/MyFiSo/releases/tag/v0.0.1
