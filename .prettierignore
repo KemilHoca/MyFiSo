@@ -1,0 +1,16 @@
+pnpm-lock.yaml
+LICENSE
+**/dist
+**/node_modules
+**/generated
+apps/app/.expo
+apps/app/expo-env.d.ts
+apps/app/web-build
+apps/app/android
+apps/app/ios
+# Project documents are maintained by the Owner; do not reformat them automatically.
+docs/
+prompts/
+CLAUDE.md
+00_README_START_HERE.md
+.claude/

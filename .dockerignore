@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.expo
+**/generated
+**/.env
+**/.env.*
+!**/.env.example
+.git
+apps/app
+docs
+prompts
+.claude
