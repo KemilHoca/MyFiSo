@@ -18,7 +18,7 @@ overrides:
 
 # Single source of truth for shared dependency versions (ADR-0003).
 catalog:
-  typescript: ~6.0.3
+  typescript: ~7.0.2
   '@types/node': ^24.19.4
   # ESLint 9: eslint-config-expo's React plugins do not support ESLint 10 yet.
   eslint: ^9.39.5
