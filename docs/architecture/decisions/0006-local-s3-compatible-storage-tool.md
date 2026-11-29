@@ -1,8 +1,8 @@
 # ADR-0006: Yerel geliştirme ve CI için S3 uyumlu depolama aracı
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
-- Decision owner: Project Owner
+- Decision owner: Project Owner (2026-11-29: Owner kararı Claude'un önerisine bıraktı; öneri kabul edildi)
 - Related requirements: `docs/02_TECHNICAL_SPECIFICATION.md` §2 (S3 uyumlu Object Storage), §12 (sağlayıcı bağımsızlığı, self-hosting); ilk mimari inceleme raporu §11-D20
 
 ## Context
@@ -17,7 +17,7 @@ Kaynaklar: [linuxiac](https://linuxiac.com/minio-ends-active-development/), [Doc
 
 Bu ADR **yalnızca yerel geliştirme ve CI aracını** kapsar. Resmî hizmetin production depolama sağlayıcısı ayrı bir Owner kararıdır.
 
-## Decision (öneri)
+## Decision
 - **SeaweedFS** (Apache-2.0) tek konteyner olarak, yalnızca yerel geliştirme ve CI'da kullanılsın.
 - Compose servisi **`v0.3`'te** depolama modülüyle birlikte eklenecek. `v0.0.1`'de kullanılmayan bir altyapı kurulmayacak.
 - Uygulama kodu sağlayıcıya özel hiçbir API kullanmayacak; yalnızca standart S3 işlemleri kullanılacak:
