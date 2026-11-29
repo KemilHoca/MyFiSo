@@ -8,14 +8,29 @@ updates:
     groups:
       # Expo SDK packages must move together; upgrade them in a planned SDK window instead.
       expo:
-        patterns:
-          ['expo', 'expo-*', '@expo/*', 'react', 'react-dom', 'react-native', 'react-native-*']
+        patterns: ['expo', 'expo-*', '@expo/*', 'react-native-*']
         update-types: ['patch']
     ignore:
       - dependency-name: 'expo'
         update-types: ['version-update:semver-major']
+      # React and React Native versions are pinned by the Expo SDK (bundledNativeModules.json);
+      # they change only with an SDK upgrade (`expo install --fix`).
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
       - dependency-name: 'react-native'
+      - dependency-name: '@types/react'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # typescript-eslint supports TypeScript < 6.1.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # eslint-config-expo does not support ESLint 10 yet (docs/TECH_DEBT.md TD-2).
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
+      # Runtime is Node 24 LTS (ADR-0002); types must match the runtime major.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -24,3 +39,7 @@ updates:
     directory: /apps/api
     schedule:
       interval: weekly
+    ignore:
+      # Runtime is Node 24 LTS (ADR-0002).
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']

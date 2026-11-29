@@ -15,6 +15,8 @@ allowBuilds:
 overrides:
   # GHSA-7589-6fvf-x4pw (high, ReDoS, <=3.22.0). @prisma/config@7.10.1 pins effect@3.20.0.
   effect: ^3.22.5
+  # GHSA-g3hv-75wg-m249 (medium, DoS via globparts amplification, >=7.0.0 <11.0.1). @expo/fingerprint@0.22.0 requires minimatch@^10.2.6.
+  '@expo/fingerprint>minimatch': ^11.0.9
 
 # Single source of truth for shared dependency versions (ADR-0003).
 catalog:
