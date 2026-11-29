@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MyFiSo v0.0.1 web spikes</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        background: #f2f6f5;
+        color: #252d32;
+      }
+      pre {
+        background: #fff;
+        padding: 1rem;
+        border-radius: 8px;
+        overflow: auto;
+      }
+      .pass {
+        color: #1e8c7d;
+      }
+      .fail {
+        color: #b3261e;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>MyFiSo v0.0.1 web spikes</h1>
+    <p id="status">Running…</p>
+    <ul id="summary"></ul>
+    <pre id="results"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "MyFiSo Spike",
+    "slug": "myfiso-native-spike",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.myfiso.spike"
+    },
+    "android": {
+      "package": "com.myfiso.spike",
+      "adaptiveIcon": {
+        "backgroundColor": "#252D32",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-asset"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1e4093bc-94ac-442f-9940-b1fc0fa6df10"
+      }
+    },
+    "owner": "kemilhoca"
+  }
+}
