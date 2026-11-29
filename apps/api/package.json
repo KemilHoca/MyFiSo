@@ -11,7 +11,7 @@
     "dev": "pnpm prisma:generate && tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:worker": "node --env-file-if-exists=.env dist/worker.js",
-    "lint": "eslint .",
+    "lint": "pnpm prisma:generate && eslint .",
     "typecheck": "pnpm prisma:generate && tsc --noEmit",
     "test": "pnpm prisma:generate && vitest run"
   },
