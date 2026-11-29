@@ -15,6 +15,15 @@
 | D9 Yol haritası sırası | Yerel öncelikli veri katmanı `v0.2`'den itibaren | [ADR-0005](decisions/0005-local-first-data-layer-from-v0-2.md) |
 | D21 / C7 Belge etiketleri | Belgelere etiket eklenmeyecek. Raporun §3 C7 satırındaki yorum geçerli. | `prompts/03_CLAUDE_MASTER_PROMPT.md` §1 notu |
 | `v0.0.1` ortam izinleri | git init ve feature branch, Node/pnpm kurulumu, Docker Desktop'ı başlatma, `gh` CLI kurulumu. Bu izinler yalnızca `v0.0.1` başladığında kullanılacak. | Bu ek bölüm |
+| D20 Yerel S3 aracı | SeaweedFS (Owner kararı Claude'un önerisine bıraktı) | [ADR-0006](decisions/0006-local-s3-compatible-storage-tool.md) |
+| D4 Oturum modeli | Opak oturum token'ı (A) | [ADR-0007](decisions/0007-opaque-session-tokens.md) |
+| D5 Web yerel depolama | IndexedDB + Web Crypto (A); native'de SQLCipher | [ADR-0008](decisions/0008-encrypted-local-storage-per-platform.md) |
+| D6 Offline kilit açma | **Yalnızca çevrimiçi (A).** Rapordaki B önerisi seçilmedi. | [ADR-0009](decisions/0009-online-only-unlock-after-logout.md) |
+| D7 Sync motoru | Özel op-log sync (A) | [ADR-0010](decisions/0010-custom-op-log-sync.md) |
+| D8 Cihazdaki veri kapsamı | Tüm metadata cihazda, görseller isteğe bağlı (A); PRD §13 yorumu onaylandı | [ADR-0011](decisions/0011-full-metadata-on-device.md) |
+| D15 Şifreleme kapsamı | `v1.0.0`'da E2EE yok | [ADR-0012](decisions/0012-no-end-to-end-encryption-in-v1.md) |
+| D17 E-posta | Sağlayıcıdan bağımsız arayüz; sağlayıcı `v0.1` içinde seçilir | [ADR-0013](decisions/0013-email-delivery-abstraction.md) |
+| `v0.0.1` faz kapısı | Onaylandı. Ürün uygulamasının Android'de çalıştırılması `v0.1`'in ilk işi; iOS testi D16'ya bağlı. | `CHANGELOG.md` |
 
 Karar bekleyen diğer konular için: [decisions/README.md](decisions/README.md).
 

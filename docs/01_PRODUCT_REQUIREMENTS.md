@@ -331,6 +331,7 @@ Grid ve list görünümünde çoklu seçim: albüme ekleme/değiştirme, birden 
 - Filtreler: sanatçı, albüm, tür, etiket.
 - Sıralama: A-Z/Z-A, eklenme tarihi, süre, sanatçı, albüm, manuel sıra.
 - Sunucu tarafında indeksleme, sayfalama ve arama optimizasyonu; tüm kütüphane cihazlara topluca yüklenmemelidir.
+  - _Owner kararı (2026-11-29, [ADR-0011](architecture/decisions/0011-full-metadata-on-device.md)):_ "Topluca yüklenmemelidir" ifadesi; ekranın her şeyi tek seferde açmaması (sayfalama) ve ilk açılışta görsellerle birlikte tüm kütüphanenin tek istekte indirilmemesi anlamına gelir. Çevrimdışı arama için kütüphanenin metin metadata'sı cihaza artımlı olarak senkronize edilir; görseller isteğe bağlı iner.
 
 Yinelenen şarkı tespiti başlık, sanatçı(lar), albüm ve versiyon bilgisiyle; büyük/küçük harf, boşluk ve Türkçe karakter normalizasyonu ve yaklaşık eşleştirme kullanılarak yapılır. MP3, ZIP ve manuel girişte uyarı sunulur. Kullanıcı: mevcut kaydı koru, güncelle veya yeni kayıt ekle seçeneklerinden birini seçer. Otomatik birleştirme yapılmaz. Farklı versiyonlar yanlışlıkla yinelenen kabul edilmemelidir.
 
