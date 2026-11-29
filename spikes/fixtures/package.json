@@ -1,0 +1,14 @@
+{
+  "name": "@myfiso-spike/fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Synthetic, fictional test files for v0.0.1 spikes. Contains no real music.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate-mp3.mjs"
+  },
+  "devDependencies": {
+    "node-id3": "^0.2.9"
+  }
+}

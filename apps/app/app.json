@@ -7,7 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "myfiso",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.myfiso.app"
+    },
     "android": {
+      "package": "com.myfiso.app",
       "adaptiveIcon": {
         "backgroundColor": "#252D32",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

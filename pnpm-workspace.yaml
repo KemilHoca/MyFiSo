@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  # Throwaway technical spikes (v0.0.1). Not product code; see docs/architecture/spikes/.
+  - spikes/*
 
 # Only these dependencies may run install scripts. @scarf/scarf is install telemetry: denied.
 allowBuilds:
@@ -25,3 +27,7 @@ catalog:
   globals: ^17.14.0
   prettier: ^3.10.1
   vitest: ^5.1.2
+
+permissions:
+  expo-sqlite:
+    skills: false
