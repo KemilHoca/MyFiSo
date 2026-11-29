@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "MyFiSo",
+    "tagline": "My First Song",
+    "slogan": "Your Music. Your Library. Your Space."
+  },
+  "home": {
+    "status": "In development — v0.0.1 technical foundation",
+    "languageLabel": "Language",
+    "switchTo": "Switch to {{language}}"
+  },
+  "languages": {
+    "tr": "Türkçe",
+    "en": "English"
+  }
+}

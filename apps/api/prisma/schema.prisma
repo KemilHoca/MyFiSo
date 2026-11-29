@@ -1,0 +1,13 @@
+// MyFiSo database schema.
+// v0.0.1 intentionally defines no domain models; they arrive with their phases (ADR-0001, ADR-0005).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
