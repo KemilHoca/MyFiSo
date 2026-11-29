@@ -1,0 +1,7 @@
+# Owner review is required for security-sensitive and governance files (docs/02 §13.2).
+*                                   @KemilHoca
+/docs/architecture/                 @KemilHoca
+/.github/                           @KemilHoca
+/infra/                             @KemilHoca
+/CLAUDE.md                          @KemilHoca
+/.claude/                           @KemilHoca

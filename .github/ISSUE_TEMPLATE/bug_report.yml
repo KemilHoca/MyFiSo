@@ -1,0 +1,29 @@
+name: Bug report
+description: Report something that does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issues must not be reported here.** See [SECURITY.md](../blob/main/SECURITY.md).
+        Do not include passwords, tokens, or private library content (song names, lyrics, prompts).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, expected and actual behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options: [Web, PWA, Android, iOS, API / self-hosted server]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MyFiSo version
+      placeholder: e.g. v0.0.1
