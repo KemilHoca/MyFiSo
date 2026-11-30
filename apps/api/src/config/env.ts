@@ -10,6 +10,16 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   API_DOCS_ENABLED: booleanFlag,
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Public origin of the client app; used for links in e-mails. */
+  APP_ORIGIN: z.url({ protocol: /^https?$/ }).default('http://localhost:8081'),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  /** `true` for implicit TLS (port 465); STARTTLS is negotiated automatically otherwise. */
+  SMTP_SECURE: booleanFlag,
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
+  MAIL_FROM: z.string().min(3).default('MyFiSo <no-reply@myfiso.localhost>'),
 });
 
 export type Env = z.infer<typeof envSchema>;

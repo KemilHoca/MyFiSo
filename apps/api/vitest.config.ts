@@ -7,5 +7,14 @@ export default defineConfig({
   test: {
     include: ['src/**/*.spec.ts', 'test/**/*.e2e.spec.ts'],
     environment: 'node',
+    globalSetup: ['test/global-setup.ts'],
+    // E2E suites share one database; run files sequentially to keep them independent.
+    fileParallelism: false,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/generated/**', 'src/**/*.spec.ts', 'src/main.ts', 'src/worker.ts'],
+      reporter: ['text-summary', 'json-summary'],
+    },
   },
 });

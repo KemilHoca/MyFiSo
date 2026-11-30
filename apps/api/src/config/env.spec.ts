@@ -11,6 +11,12 @@ describe('loadEnv', () => {
       PORT: 3000,
       DATABASE_URL: validDatabaseUrl,
       API_DOCS_ENABLED: false,
+      LOG_LEVEL: 'info',
+      APP_ORIGIN: 'http://localhost:8081',
+      SMTP_HOST: 'localhost',
+      SMTP_PORT: 1025,
+      SMTP_SECURE: false,
+      MAIL_FROM: 'MyFiSo <no-reply@myfiso.localhost>',
     });
   });
 
