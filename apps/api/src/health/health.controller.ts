@@ -1,6 +1,8 @@
 import { Controller, Get, HttpCode, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { PrismaService } from '../database/prisma.service.js';
+import { Public } from '../identity/decorators.js';
 
 export interface HealthStatus {
   status: 'ok';
@@ -8,6 +10,8 @@ export interface HealthStatus {
 }
 
 @ApiTags('health')
+@Public()
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);

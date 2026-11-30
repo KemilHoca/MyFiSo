@@ -17,6 +17,9 @@ describe('loadEnv', () => {
       SMTP_PORT: 1025,
       SMTP_SECURE: false,
       MAIL_FROM: 'MyFiSo <no-reply@myfiso.localhost>',
+      COOKIE_SECURE: true,
+      TRUST_PROXY: false,
+      RATE_LIMIT_ENABLED: true,
     });
   });
 
@@ -41,5 +44,19 @@ describe('loadEnv', () => {
     const run = () => loadEnv({ DATABASE_URL: validDatabaseUrl, PORT: 'not-a-port-secret-value' });
     expect(run).toThrow(/PORT/);
     expect(run).not.toThrow(/secret-value/);
+  });
+
+  it('allows disabling rate limiting only in tests', () => {
+    expect(() =>
+      loadEnv({
+        DATABASE_URL: validDatabaseUrl,
+        NODE_ENV: 'production',
+        RATE_LIMIT_ENABLED: 'false',
+      }),
+    ).toThrow(/RATE_LIMIT_ENABLED/);
+    expect(
+      loadEnv({ DATABASE_URL: validDatabaseUrl, NODE_ENV: 'test', RATE_LIMIT_ENABLED: 'false' })
+        .RATE_LIMIT_ENABLED,
+    ).toBe(false);
   });
 });

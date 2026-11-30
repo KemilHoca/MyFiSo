@@ -5,12 +5,92 @@
     "slogan": "Your Music. Your Library. Your Space."
   },
   "home": {
-    "status": "In development — v0.0.1 technical foundation",
+    "status": "In development — v0.1 identity and sessions",
     "languageLabel": "Language",
-    "switchTo": "Switch to {{language}}"
+    "switchTo": "Switch to {{language}}",
+    "signIn": "Sign in",
+    "createAccount": "Create account"
   },
   "languages": {
     "tr": "Türkçe",
     "en": "English"
+  },
+  "fields": {
+    "email": "E-mail",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordHint": "At least 8 characters. Common passwords are not accepted."
+  },
+  "login": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "forgot": "Forgot my password",
+    "noAccount": "No account yet? Create one"
+  },
+  "register": {
+    "title": "Create account",
+    "submit": "Create account",
+    "acceptPrefix": "I have read and accept:",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "acceptRequired": "You must accept the Terms of Service and the Privacy Policy to continue.",
+    "done": "Almost done! We sent a verification link to your e-mail. Open it, then sign in.",
+    "haveAccount": "Already have an account? Sign in"
+  },
+  "verify": {
+    "title": "E-mail verification",
+    "working": "Verifying your e-mail address…",
+    "success": "Your e-mail address is verified.",
+    "missingToken": "The link is incomplete. Try opening the link in the e-mail again.",
+    "continue": "Continue",
+    "notVerified": "Your e-mail address is not verified yet. Open the link in the e-mail to use library features.",
+    "resend": "Resend verification e-mail",
+    "resent": "If your account is not verified, we sent a new link."
+  },
+  "forgot": {
+    "title": "Forgot my password",
+    "intro": "Enter your e-mail address; if you have an account we will send a reset link.",
+    "submit": "Send link",
+    "sent": "If an account exists for this address, we sent a reset link. The link is valid for 1 hour.",
+    "back": "Back to sign in"
+  },
+  "reset": {
+    "title": "Set a new password",
+    "intro": "Changing your password signs you out on all devices.",
+    "submit": "Change password",
+    "done": "Your password was changed. You can now sign in with your new password."
+  },
+  "account": {
+    "title": "Welcome",
+    "signedInAs": "Signed in as {{email}}.",
+    "placeholder": "Library features arrive in the next release.",
+    "logout": "Sign out"
+  },
+  "consent": {
+    "title": "Updated documents",
+    "intro": "The Terms of Service or the Privacy Policy changed. Accept the new versions to continue.",
+    "accept": "I accept"
+  },
+  "legal": {
+    "draftBanner": "DRAFT — This text is for development and testing only. It will be legally reviewed before release.",
+    "version": "Version: {{version}}",
+    "termsTitle": "Terms of Service",
+    "privacyTitle": "Privacy Policy",
+    "termsBody": "MyFiSo is an application for music creators to manage their personal library, production details and licence records. In this draft version the service is for testing; uninterrupted operation and freedom from data loss are not guaranteed. You own the content in your account. A user's declaration is not independent proof of legal ownership. You can close or delete your account from within the app.",
+    "privacyBody": "For your MyFiSo account we process your e-mail address, a one-way hash of your password (never the password itself), your language preference and, for security, session details (device name, IP address, browser information). Your library content is private; administrators cannot access it by default. Data is not end-to-end encrypted on the server. Product analytics is off by default. Your data is permanently deleted 14 days after you request account deletion."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Cannot reach the server. Check your internet connection.",
+    "invalidCredentials": "Wrong e-mail or password.",
+    "accountLocked": "Too many failed attempts. The account is temporarily locked; try again later or reset your password.",
+    "rateLimited": "Too many requests. Please wait a moment.",
+    "tokenInvalid": "This link is invalid, already used or expired.",
+    "passwordTooShort": "The password must be at least 8 characters.",
+    "passwordTooLong": "The password can be at most 128 characters.",
+    "passwordTooCommon": "This password is too common. Choose a less guessable one.",
+    "invalidEmail": "Enter a valid e-mail address.",
+    "unauthenticated": "Your session ended. Please sign in again.",
+    "validation": "Please check the fields."
   }
 }

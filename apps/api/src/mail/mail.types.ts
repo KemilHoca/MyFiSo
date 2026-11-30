@@ -3,6 +3,9 @@ export type MailLocale = 'tr' | 'en';
 /** Parameters each template needs. Values must never contain library content. */
 export interface MailTemplateParams {
   'email-verification': { link: string; expiresInHours: number };
+  'account-exists': { loginLink: string; resetLink: string };
+  'password-reset': { link: string; expiresInMinutes: number };
+  'password-changed': { resetLink: string };
 }
 
 export type MailTemplateId = keyof MailTemplateParams;

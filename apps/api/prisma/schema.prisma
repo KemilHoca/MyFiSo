@@ -56,3 +56,107 @@ model SecurityEvent {
   @@index([type, createdAt])
   @@map("security_event")
 }
+
+// ---------------------------------------------------------------------------
+// Identity (v0.1, ADR-0007). Secrets are stored as hashes only.
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  user
+  admin
+  owner
+
+  @@map("user_role")
+}
+
+model User {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  /// Normalized (trimmed, lower-case). Never used as a storage key on devices (ADR-0008).
+  email             String    @unique
+  emailVerifiedAt   DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  passwordHash      String    @map("password_hash")
+  passwordChangedAt DateTime  @default(now()) @map("password_changed_at") @db.Timestamptz(3)
+  role              UserRole  @default(user)
+  locale            String    @default("tr")
+  failedLoginCount  Int       @default(0) @map("failed_login_count")
+  lockedUntil       DateTime? @map("locked_until") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions    Session[]
+  emailTokens EmailToken[]
+  consents    ConsentRecord[]
+
+  @@map("user")
+}
+
+enum EmailTokenPurpose {
+  verify_email
+  reset_password
+
+  @@map("email_token_purpose")
+}
+
+/// One-time links sent by e-mail. Only the SHA-256 hash of the token is stored.
+model EmailToken {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  purpose   EmailTokenPurpose
+  tokenHash String            @unique @map("token_hash")
+  expiresAt DateTime          @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?         @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("email_token")
+}
+
+enum SessionClient {
+  web
+  native
+
+  @@map("session_client")
+}
+
+/// Opaque server-side session (ADR-0007). Tokens have the form `<session id>.<secret>`;
+/// only SHA-256 hashes of the secrets are stored.
+model Session {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  client            SessionClient
+  /// Web: cookie secret. Native: current refresh-token secret (rotated on every refresh).
+  secretHash        String        @map("secret_hash")
+  /// Native only: current short-lived access-token secret.
+  accessSecretHash  String?       @map("access_secret_hash")
+  accessExpiresAt   DateTime?     @map("access_expires_at") @db.Timestamptz(3)
+  deviceName        String?       @map("device_name")
+  userAgent         String?       @map("user_agent")
+  ipAddress         String?       @map("ip_address") @db.Inet
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime      @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  idleExpiresAt     DateTime      @map("idle_expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime      @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime?     @map("revoked_at") @db.Timestamptz(3)
+  revokedReason     String?       @map("revoked_reason")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("session")
+}
+
+/// Acceptance of a specific Terms/Privacy version (PRD §20).
+model ConsentRecord {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  document   String
+  version    String
+  acceptedAt DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, document, version])
+  @@map("consent_record")
+}
