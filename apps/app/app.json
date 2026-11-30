@@ -39,6 +39,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "kemilhoca",
+    "extra": {
+      "eas": {
+        "projectId": "ebbe718c-48f2-477e-8679-e24e26ca9b5f"
+      }
     }
   }
 }
