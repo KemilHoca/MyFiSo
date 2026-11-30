@@ -28,9 +28,13 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U myfiso -d myfiso"
           --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.34.0
+        ports: ['1025:1025', '8025:8025']
     env:
       # Ephemeral CI database credential; not a secret.
       DATABASE_URL: postgresql://myfiso:myfiso_ci_password@localhost:5432/myfiso?schema=public
+      MAILPIT_API_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -42,8 +46,20 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - name: Test (unit + API e2e against PostgreSQL 18)
-        run: pnpm test
+      - name: Test with coverage (unit + API e2e against PostgreSQL 18 and Mailpit)
+        run: pnpm test:coverage
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo '## Test coverage'
+            echo '| Package | Lines | Branches | Functions |'
+            echo '|---|---|---|---|'
+            for f in apps/*/coverage/coverage-summary.json; do
+              [ -f "$f" ] || continue
+              node -e 'const t=require(process.argv[1]).total;const p=process.argv[2];console.log("| "+p+" | "+t.lines.pct+"% | "+t.branches.pct+"% | "+t.functions.pct+"% |")' "$PWD/$f" "$(basename $(dirname $(dirname $f)))"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Build (API + web export)
         run: pnpm build
 

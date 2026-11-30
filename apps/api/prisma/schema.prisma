@@ -1,13 +1,58 @@
 // MyFiSo database schema.
-// v0.0.1 intentionally defines no domain models; they arrive with their phases (ADR-0001, ADR-0005).
+// Models arrive with the phase that uses them (ADR-0001, ADR-0005).
 
 generator client {
-  provider               = "prisma-client"
-  output                 = "../src/generated/prisma"
-  moduleFormat           = "esm"
-  importFileExtension    = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Audit and security telemetry (spec §6, §6.1, §10). Append-only: UPDATE, DELETE and
+// TRUNCATE are rejected by database triggers (see the migration). Rows never contain
+// passwords, tokens, e-mail bodies or library content.
+// ---------------------------------------------------------------------------
+
+/// Who did what to which record. Actor and target are identifiers only.
+model AuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  targetType  String?  @map("target_type")
+  targetId    String?  @map("target_id")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([actorUserId, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_log")
+}
+
+enum SecuritySeverity {
+  info
+  warning
+  critical
+
+  @@map("security_severity")
+}
+
+/// Security telemetry, independent from product analytics (spec §10).
+model SecurityEvent {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String?          @map("user_id") @db.Uuid
+  type      String
+  severity  SecuritySeverity
+  ipAddress String?          @map("ip_address") @db.Inet
+  userAgent String?          @map("user_agent")
+  metadata  Json?
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+  @@map("security_event")
 }

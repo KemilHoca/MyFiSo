@@ -1,7 +1,9 @@
 # Local development stack. Not for staging/production (those get separate, reviewed compose files).
 # Usage from the repo root:
-#   pnpm db:up       -> PostgreSQL only (run the API on the host)
-#   pnpm stack:up    -> PostgreSQL + API + worker in containers
+#   pnpm db:up       -> PostgreSQL + Mailpit (run the API on the host; apply migrations with
+#                       `pnpm --filter @myfiso/api exec prisma migrate deploy`)
+#   pnpm stack:up    -> PostgreSQL + Mailpit + migrations + API + worker in containers
+# Mailpit web UI (captured e-mails): http://localhost:8025
 name: myfiso-dev
 
 services:
@@ -24,6 +26,29 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Local SMTP sink: nothing is delivered to real inboxes (ADR-0013).
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+    restart: unless-stopped
+
+  # One-shot: applies Prisma migrations before the API and worker start.
+  migrate:
+    profiles: [app]
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: build
+    working_dir: /repo/apps/api
+    command: ['pnpm', 'exec', 'prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: postgresql://myfiso:myfiso_dev_password@postgres:5432/myfiso?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     profiles: [app]
     build:
@@ -34,11 +59,16 @@ services:
       PORT: '3000'
       DATABASE_URL: postgresql://myfiso:myfiso_dev_password@postgres:5432/myfiso?schema=public
       API_DOCS_ENABLED: 'true'
+      APP_ORIGIN: http://localhost:8081
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test:
         [
@@ -62,6 +92,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
 volumes:
