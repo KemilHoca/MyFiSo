@@ -10,11 +10,13 @@ WORKDIR /repo
 RUN npm install -g pnpm@12.23.0
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/config/package.json packages/config/
+COPY packages/domain/package.json packages/domain/
 COPY apps/api/package.json apps/api/
 RUN pnpm install --frozen-lockfile --filter @myfiso/api...
 COPY packages/config packages/config
+COPY packages/domain packages/domain
 COPY apps/api apps/api
-RUN pnpm --filter @myfiso/api build \
+RUN pnpm --filter "@myfiso/api..." run build \
  && pnpm --filter @myfiso/api deploy --prod --legacy /out \
  && cp -r apps/api/dist /out/dist
 

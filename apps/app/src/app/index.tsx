@@ -1,15 +1,22 @@
+import { Redirect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAuth } from '@/auth/auth-context';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/i18n/resolve-language';
 import { radius, spacing, typography } from '@/theme/tokens';
 import { useThemeColors } from '@/theme/use-theme-colors';
+import { Button } from '@/ui/components';
 
-export default function HomeScreen() {
+export default function WelcomeScreen() {
   const { t, i18n } = useTranslation();
   const palette = useThemeColors();
+  const router = useRouter();
+  const { state } = useAuth();
   const current = i18n.language as SupportedLanguage;
+
+  if (state.status === 'signedIn') return <Redirect href="/home" />;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
@@ -21,6 +28,19 @@ export default function HomeScreen() {
         <Text style={[styles.body, { color: palette.text }]}>{t('app.slogan')}</Text>
         <Text style={[styles.caption, { color: palette.textSecondary }]}>{t('home.status')}</Text>
       </View>
+
+      {state.status === 'loading' ? (
+        <ActivityIndicator color={palette.accent} style={styles.actions} />
+      ) : (
+        <View style={styles.actions}>
+          <Button label={t('home.signIn')} onPress={() => router.push('/login')} />
+          <Button
+            label={t('home.createAccount')}
+            variant="secondary"
+            onPress={() => router.push('/register')}
+          />
+        </View>
+      )}
 
       <View
         accessibilityRole="radiogroup"
@@ -62,6 +82,7 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.subtitle, textAlign: 'center' },
   body: { ...typography.body, textAlign: 'center' },
   caption: { ...typography.caption, textAlign: 'center', marginTop: spacing.md },
+  actions: { width: '100%', maxWidth: 320, gap: spacing.sm, marginTop: spacing.xl },
   languages: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xl },
   languageButton: {
     borderWidth: 1,
