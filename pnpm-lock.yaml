@@ -432,8 +432,8 @@ importers:
         specifier: ~58.0.5
         version: 58.0.5(@expo/dom-webview@58.0.2)(@expo/log-box@58.0.15)(@expo/metro-runtime@58.0.17)(expo-router@58.0.33)(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       music-metadata:
-        specifier: ^13.0.2
-        version: 13.0.2(supports-color@8.1.1)
+        specifier: ^13.0.5
+        version: 13.0.5(supports-color@8.1.1)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -451,8 +451,8 @@ importers:
   spikes/web:
     dependencies:
       music-metadata:
-        specifier: ^13.0.2
-        version: 13.0.2(supports-color@8.1.1)
+        specifier: ^13.0.5
+        version: 13.0.5(supports-color@8.1.1)
     devDependencies:
       typescript:
         specifier: 'catalog:'
@@ -4206,8 +4206,8 @@ packages:
   multitars@1.0.3:
     resolution: {integrity: sha512-5e2ayy9RjixFisCSfPL6pOgCJhDXYLLx73puYEnIT05A60q3kw3q0ipnqcCgmg6EAScLwatGMBJEHYmP7BSEYw==}
 
-  music-metadata@13.0.2:
-    resolution: {integrity: sha512-iUTDKFGu7Xs6FY1bSZCcvfn5LNZThmeV4UyHlgLWU92lryacP4pS6ubFN3uqdqlQYwWtw9z73Ycoh5ZxfuNYdA==}
+  music-metadata@13.0.5:
+    resolution: {integrity: sha512-X/J4Zg956RSbcujM2PA3RYAV5LbS2QRneg96oLFLjLnc+i3cCwOXVLTgatcgmCsJEAY4DD9Y02n+3wMHzeORaw==}
     engines: {node: '>=22'}
 
   mysql2@3.24.4:
@@ -10035,7 +10035,7 @@ snapshots:
 
   multitars@1.0.3: {}
 
-  music-metadata@13.0.2(supports-color@8.1.1):
+  music-metadata@13.0.5(supports-color@8.1.1):
     dependencies:
       '@borewit/text-codec': 0.2.3
       '@tokenizer/token': 0.3.0
