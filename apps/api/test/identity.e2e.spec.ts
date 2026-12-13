@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import {
   type ApiErrorBody,
   LEGAL_DOCUMENTS,
-  type LoginResponse,
+  type AuthenticatedLoginResponse,
   type NativeTokens,
   type SessionResponse,
 } from '@myfiso/domain';
@@ -93,7 +93,11 @@ describe.skipIf(!databaseUrl)('identity (e2e, real PostgreSQL)', () => {
       .send({ email, password: pass, client: 'web' });
     const setCookie = response.headers['set-cookie'] as unknown as string[] | undefined;
     const cookie = (setCookie ?? []).map((c) => c.split(';')[0]).join('; ');
-    return { response, cookie, csrf: (response.body as LoginResponse).csrfToken ?? '' };
+    return {
+      response,
+      cookie,
+      csrf: (response.body as AuthenticatedLoginResponse).csrfToken ?? '',
+    };
   }
 
   async function loginNative(email: string) {
@@ -101,7 +105,7 @@ describe.skipIf(!databaseUrl)('identity (e2e, real PostgreSQL)', () => {
       .post('/api/v1/auth/login')
       .send({ email, password, client: 'native', deviceName: 'E2E phone' });
     expect(response.status).toBe(200);
-    const tokens = (response.body as LoginResponse).tokens;
+    const tokens = (response.body as AuthenticatedLoginResponse).tokens;
     if (!tokens) throw new Error('No native tokens');
     return tokens;
   }
@@ -174,7 +178,7 @@ describe.skipIf(!databaseUrl)('identity (e2e, real PostgreSQL)', () => {
     await registerAndVerify(email);
     const { response, cookie, csrf } = await loginWeb(email);
     expect(response.status).toBe(200);
-    expect((response.body as LoginResponse).tokens).toBeUndefined();
+    expect((response.body as AuthenticatedLoginResponse).tokens).toBeUndefined();
     const setCookie = (response.headers['set-cookie'] as unknown as string[]).join('\n');
     expect(setCookie).toMatch(/__Host-myfiso_session=.*HttpOnly/);
     expect(setCookie).toMatch(/SameSite=Lax/);

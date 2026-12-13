@@ -30,6 +30,14 @@ export function useErrorText() {
           return t('errors.unauthenticated');
         case 'VALIDATION_FAILED':
           return t('errors.validation');
+        case 'MFA_CODE_INVALID':
+          return t('errors.mfaCodeInvalid');
+        case 'MFA_REQUIRED_FOR_ROLE':
+          return t('errors.mfaRequiredForRole');
+        case 'MFA_SETUP_REQUIRED':
+          return t('security.setupRequired');
+        case 'EMAIL_NOT_VERIFIED':
+          return t('errors.emailNotVerified');
         default:
           return t('errors.generic');
       }

@@ -8,6 +8,15 @@ export const IS_PUBLIC = 'myfiso:isPublic';
 /** Marks a route as reachable without a session. Everything else requires authentication. */
 export const Public = (): MethodDecorator & ClassDecorator => SetMetadata(IS_PUBLIC, true);
 
+export const ALLOW_DURING_MFA_SETUP = 'myfiso:allowDuringMfaSetup';
+
+/**
+ * Owner/Admin accounts without 2FA may call only routes marked with this decorator
+ * (session, logout, 2FA setup); everything else answers `MFA_SETUP_REQUIRED`.
+ */
+export const AllowDuringMfaSetup = (): MethodDecorator & ClassDecorator =>
+  SetMetadata(ALLOW_DURING_MFA_SETUP, true);
+
 export type AuthenticatedRequest = Request & { auth?: AuthContext };
 
 /** The authenticated caller (only on non-public routes). */

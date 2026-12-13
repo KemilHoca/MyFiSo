@@ -25,6 +25,15 @@ export const RESET_PASSWORD_TTL_MS = 1 * HOUR;
 /** A new reset or verification link is not issued more often than this per account. */
 export const EMAIL_LINK_COOLDOWN_MS = 1 * MINUTE;
 
+/** Critical actions need a password or 2FA confirmation this recent (threat model T13). */
+export const REAUTH_WINDOW_MS = 10 * MINUTE;
+/** Time to enter the 2FA code after the password was accepted. */
+export const LOGIN_CHALLENGE_TTL_MS = 5 * MINUTE;
+/** Wrong 2FA codes allowed per challenge before the password must be entered again. */
+export const LOGIN_CHALLENGE_MAX_ATTEMPTS = 5;
+/** Validity of the one-time code printed by `owner:bootstrap-code`. */
+export const OWNER_BOOTSTRAP_CODE_TTL_MS = 30 * MINUTE;
+
 export const LOCKOUT_THRESHOLD = 10;
 const LOCKOUT_BASE_MS = 15 * MINUTE;
 const LOCKOUT_MAX_MS = 24 * HOUR;

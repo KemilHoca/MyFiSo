@@ -1,4 +1,10 @@
-import type { MailJob, MailLocale, MailTemplateId, RenderedMail } from '../mail.types.js';
+import type {
+  MailJob,
+  MailLocale,
+  MailTemplateId,
+  RenderedMail,
+  SecurityNoticeKind,
+} from '../mail.types.js';
 import { renderLayout } from './layout.js';
 
 const FOOTER: Record<MailLocale, string> = {
@@ -9,6 +15,89 @@ const FOOTER: Record<MailLocale, string> = {
 const SECURITY_FOOTER: Record<MailLocale, string> = {
   tr: 'Bu bir güvenlik bildirimidir. MyFiSo sizden asla parolanızı e-postayla istemez.',
   en: 'This is a security notice. MyFiSo never asks for your password by e-mail.',
+};
+
+const NOT_YOU: Record<MailLocale, string> = {
+  tr: 'Bu işlemi siz yapmadıysanız hemen parolanızı değiştirin ve bizimle iletişime geçin.',
+  en: 'If this was not you, change your password immediately and contact us.',
+};
+
+const SECURITY_NOTICES: Record<
+  SecurityNoticeKind,
+  Record<MailLocale, { subject: string; body: string; action: string }>
+> = {
+  mfa_enabled: {
+    tr: {
+      subject: 'MyFiSo hesabınızda iki adımlı doğrulama açıldı',
+      body: 'Hesabınızda iki adımlı doğrulama açıldı. Bundan sonra girişte authenticator uygulamanızdaki kod da istenecek. Kurtarma kodlarınızı güvenli bir yerde saklayın.',
+      action: 'Güvenlik ayarlarını aç',
+    },
+    en: {
+      subject: 'Two-step verification was turned on for your MyFiSo account',
+      body: 'Two-step verification is now on. Signing in will also ask for the code from your authenticator app. Keep your recovery codes somewhere safe.',
+      action: 'Open security settings',
+    },
+  },
+  mfa_disabled: {
+    tr: {
+      subject: 'MyFiSo hesabınızda iki adımlı doğrulama kapatıldı',
+      body: 'Hesabınızda iki adımlı doğrulama kapatıldı ve kurtarma kodlarınız silindi. Girişte artık yalnızca parolanız isteniyor.',
+      action: 'Güvenlik ayarlarını aç',
+    },
+    en: {
+      subject: 'Two-step verification was turned off for your MyFiSo account',
+      body: 'Two-step verification was turned off and your recovery codes were deleted. Signing in now asks only for your password.',
+      action: 'Open security settings',
+    },
+  },
+  recovery_codes_regenerated: {
+    tr: {
+      subject: 'MyFiSo kurtarma kodlarınız yenilendi',
+      body: 'Hesabınız için yeni kurtarma kodları oluşturuldu. Eski kodlar artık geçerli değil.',
+      action: 'Güvenlik ayarlarını aç',
+    },
+    en: {
+      subject: 'Your MyFiSo recovery codes were replaced',
+      body: 'New recovery codes were created for your account. The old codes no longer work.',
+      action: 'Open security settings',
+    },
+  },
+  recovery_code_used: {
+    tr: {
+      subject: 'MyFiSo hesabınıza kurtarma koduyla giriş yapıldı',
+      body: 'Hesabınıza bir kurtarma kodu kullanılarak giriş yapıldı. Kullanılan kod artık geçerli değil. Authenticator uygulamanıza erişemiyorsanız yeni kurtarma kodları oluşturmayı unutmayın.',
+      action: 'Güvenlik ayarlarını aç',
+    },
+    en: {
+      subject: 'A recovery code was used to sign in to your MyFiSo account',
+      body: 'Someone signed in to your account with a recovery code. That code no longer works. If you have lost your authenticator app, create new recovery codes.',
+      action: 'Open security settings',
+    },
+  },
+  mfa_reset_by_operator: {
+    tr: {
+      subject: 'MyFiSo hesabınızın iki adımlı doğrulaması sunucudan sıfırlandı',
+      body: 'Hesabınızın iki adımlı doğrulaması sunucu yöneticisi tarafından sıfırlandı ve tüm oturumlarınız kapatıldı. Bir sonraki girişte iki adımlı doğrulamayı yeniden kurmanız gerekecek.',
+      action: 'Giriş yap',
+    },
+    en: {
+      subject: 'Two-step verification for your MyFiSo account was reset on the server',
+      body: 'The server operator reset two-step verification for your account and signed out all sessions. You will need to set it up again the next time you sign in.',
+      action: 'Sign in',
+    },
+  },
+  owner_role_granted: {
+    tr: {
+      subject: 'MyFiSo hesabınız artık Owner hesabı',
+      body: 'Hesabınıza bu kurulumun Owner rolü verildi ve diğer oturumlarınız kapatıldı. Devam etmeden önce iki adımlı doğrulamayı kurmanız gerekiyor.',
+      action: 'Güvenlik ayarlarını aç',
+    },
+    en: {
+      subject: 'Your MyFiSo account is now the Owner account',
+      body: 'Your account was given the Owner role of this installation and your other sessions were signed out. You must set up two-step verification before continuing.',
+      action: 'Open security settings',
+    },
+  },
 };
 
 type Renderers = {
@@ -99,6 +188,16 @@ const renderers: Renderers = {
           action: { label: 'Reset my password', url: params.resetLink },
           footer: SECURITY_FOOTER.en,
         }),
+
+  'security-notice': ({ locale, params }) => {
+    const notice = SECURITY_NOTICES[params.kind][locale];
+    return renderLayout({
+      subject: notice.subject,
+      paragraphs: [notice.body, NOT_YOU[locale]],
+      action: { label: notice.action, url: params.link },
+      footer: SECURITY_FOOTER[locale],
+    });
+  },
 };
 
 export function renderMail<T extends MailTemplateId>(job: MailJob<T>): RenderedMail {

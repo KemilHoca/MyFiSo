@@ -19,6 +19,7 @@ ADR'lerde geçen "ilk mimari inceleme raporu" şu belgedir: [../00_ARCHITECTURE_
 | [0011](0011-full-metadata-on-device.md) | Kütüphane metadata'sının tamamı cihazda, görseller isteğe bağlı | Accepted | 2026-11-29 |
 | [0012](0012-no-end-to-end-encryption-in-v1.md) | `v1.0.0`'da uçtan uca şifreleme yok | Accepted | 2026-11-29 |
 | [0013](0013-email-delivery-abstraction.md) | Sağlayıcıdan bağımsız e-posta gönderimi | Accepted | 2026-11-29 |
+| [0014](0014-owner-2fa-recovery-via-server-cli.md) | Owner 2FA kurtarması sunucu CLI'ı ile | Accepted | 2026-12-13 |
 
 ## Owner kararı bekleyen konular (henüz ADR yok)
 

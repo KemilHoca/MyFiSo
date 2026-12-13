@@ -1,14 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type AuthenticatedLoginResponse,
   type LegalDocumentId,
+  type loginMfaRequestSchema,
   type LoginResponse,
   LEGAL_DOCUMENT_IDS,
   LEGAL_DOCUMENTS,
   type Locale,
   type MeResponse,
   type NativeTokens,
+  type reauthenticateRequestSchema,
   type UserRole,
 } from '@myfiso/domain';
+import type { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiError } from '../common/api-error.js';
 import { ENV } from '../config/config.module.js';
@@ -16,8 +20,11 @@ import type { Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
+import type { SecurityNoticeKind } from '../mail/mail.types.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
 import { EmailTokenService } from './email-token.service.js';
+import { LoginChallengeService } from './login-challenge.service.js';
+import { MfaService } from './mfa.service.js';
 import { PasswordService } from './password.service.js';
 import {
   EMAIL_LINK_COOLDOWN_MS,
@@ -40,9 +47,13 @@ interface LoginInput {
   deviceName?: string | undefined;
 }
 
+type LoginMfaInput = z.output<typeof loginMfaRequestSchema>;
+type ReauthenticateInput = z.output<typeof reauthenticateRequestSchema>;
+
 export interface LoginResult {
   response: LoginResponse;
-  session: CreatedSession;
+  /** Absent while the second factor is pending. */
+  session?: CreatedSession;
 }
 
 interface UserRecord {
@@ -64,6 +75,8 @@ export class AuthService {
     private readonly emailTokens: EmailTokenService,
     private readonly mail: MailService,
     private readonly audit: AuditService,
+    private readonly mfa: MfaService,
+    private readonly challenges: LoginChallengeService,
   ) {}
 
   /**
@@ -136,6 +149,10 @@ export class AuthService {
     await this.sendVerification(user);
   }
 
+  /**
+   * Password step. Without 2FA it creates the session; with 2FA it returns a short-lived
+   * challenge and no session exists until `loginMfa` succeeds.
+   */
   async login(input: LoginInput, meta: RequestMeta): Promise<LoginResult> {
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (!user) {
@@ -143,64 +160,197 @@ export class AuthService {
       throw new ApiError(401, 'INVALID_CREDENTIALS');
     }
 
-    const now = Date.now();
-    if (user.lockedUntil && user.lockedUntil.getTime() > now) {
-      await this.audit.securityEvent({
-        userId: user.id,
-        type: 'auth.login_blocked_locked',
-        severity: 'warning',
-        ...meta,
-      });
-      throw new ApiError(429, 'ACCOUNT_LOCKED', {
-        retryAfterSeconds: Math.ceil((user.lockedUntil.getTime() - now) / 1000),
-      });
-    }
-
+    await this.assertNotLocked(user, meta);
     if (!(await this.passwords.verify(user.passwordHash, input.password))) {
-      const updated = await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginCount: { increment: 1 } },
-        select: { failedLoginCount: true },
-      });
-      const lockMs = lockoutDurationMs(updated.failedLoginCount);
-      if (lockMs > 0) {
-        await this.prisma.user.update({
-          where: { id: user.id },
-          data: { lockedUntil: new Date(now + lockMs) },
-        });
-      }
-      await this.audit.securityEvent({
-        userId: user.id,
-        type: lockMs > 0 ? 'auth.account_locked' : 'auth.login_failed',
-        severity: 'warning',
-        ...meta,
-        metadata: { failedCount: updated.failedLoginCount },
-      });
+      await this.registerFailure(user.id, meta, 'auth.login_failed');
       throw new ApiError(401, 'INVALID_CREDENTIALS');
     }
 
-    if (user.failedLoginCount > 0 || user.lockedUntil) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginCount: 0, lockedUntil: null },
+    if (await this.mfa.isEnabled(user.id)) {
+      const challenge = await this.challenges.issue(user.id, input.client, input.deviceName);
+      await this.audit.securityEvent({
+        userId: user.id,
+        type: 'auth.login_mfa_challenged',
+        severity: 'info',
+        ...meta,
+        metadata: { client: input.client },
       });
+      return {
+        response: {
+          status: 'mfa_required',
+          challengeToken: challenge.token,
+          challengeExpiresAt: challenge.expiresAt.toISOString(),
+        },
+      };
     }
 
-    const session = await this.sessions.create(user, input.client, {
+    await this.clearFailures(user);
+    return this.startSession(user, input.client, input.deviceName, meta, 'password');
+  }
+
+  /** Second login step: a code from the authenticator app or a single-use recovery code. */
+  async loginMfa(input: LoginMfaInput, meta: RequestMeta): Promise<LoginResult> {
+    const challenge = await this.challenges.find(input.challengeToken);
+    if (!challenge) throw new ApiError(401, 'TOKEN_INVALID');
+    const user = await this.prisma.user.findUnique({ where: { id: challenge.userId } });
+    if (!user) throw new ApiError(401, 'TOKEN_INVALID');
+    await this.assertNotLocked(user, meta);
+
+    const valid =
+      input.method === 'totp'
+        ? await this.mfa.verifyTotp(user.id, input.code)
+        : await this.mfa.consumeRecoveryCode(user.id, input.code);
+    if (!valid) {
+      await this.challenges.recordFailure(challenge.id);
+      await this.registerFailure(user.id, meta, 'auth.mfa_failed');
+      throw new ApiError(401, 'MFA_CODE_INVALID');
+    }
+    if (!(await this.challenges.consume(challenge.id))) throw new ApiError(401, 'TOKEN_INVALID');
+
+    await this.clearFailures(user);
+    if (input.method === 'recovery_code') {
+      await this.audit.securityEvent({
+        userId: user.id,
+        type: 'auth.recovery_code_used',
+        severity: 'warning',
+        ...meta,
+        metadata: { remaining: await this.mfa.remainingRecoveryCodes(user.id) },
+      });
+      await this.sendSecurityNotice(user, 'recovery_code_used');
+    }
+    return this.startSession(
+      user,
+      challenge.client,
+      challenge.deviceName ?? undefined,
+      meta,
+      input.method,
+    );
+  }
+
+  /**
+   * Confirms the caller again (password, or a TOTP code when 2FA is on) so that critical
+   * actions within the next 10 minutes are allowed. Failures count towards the lockout.
+   */
+  async reauthenticate(auth: AuthContext, input: ReauthenticateInput, meta: RequestMeta) {
+    const user = await this.prisma.user.findUnique({ where: { id: auth.userId } });
+    if (!user) throw new ApiError(401, 'UNAUTHENTICATED');
+    await this.assertNotLocked(user, meta);
+
+    const valid =
+      input.method === 'password'
+        ? await this.passwords.verify(user.passwordHash, input.password)
+        : await this.mfa.verifyTotp(user.id, input.code);
+    if (!valid) {
+      await this.registerFailure(user.id, meta, 'auth.reauth_failed');
+      throw new ApiError(
+        401,
+        input.method === 'password' ? 'INVALID_CREDENTIALS' : 'MFA_CODE_INVALID',
+      );
+    }
+    await this.clearFailures(user);
+    await this.sessions.markReauthenticated(auth.sessionId);
+    await this.audit.securityEvent({
+      userId: user.id,
+      type: 'auth.reauthenticated',
+      severity: 'info',
       ...meta,
-      deviceName: input.deviceName,
+      metadata: { method: input.method, sessionId: auth.sessionId },
     });
+  }
+
+  /** Throws `REAUTH_REQUIRED` unless the session proved a credential in the last 10 minutes. */
+  async requireRecentAuth(auth: AuthContext): Promise<void> {
+    if (!(await this.sessions.isRecentlyAuthenticated(auth.sessionId))) {
+      throw new ApiError(403, 'REAUTH_REQUIRED');
+    }
+  }
+
+  async sendSecurityNotice(
+    user: { email: string; locale: string },
+    kind: SecurityNoticeKind,
+  ): Promise<void> {
+    await this.mail.enqueue({
+      to: user.email,
+      locale: toLocale(user.locale),
+      template: 'security-notice',
+      params: { kind, link: this.link(kind === 'mfa_reset_by_operator' ? '/login' : '/security') },
+    });
+  }
+
+  private async startSession(
+    user: UserRecord,
+    client: 'web' | 'native',
+    deviceName: string | undefined,
+    meta: RequestMeta,
+    method: 'password' | 'totp' | 'recovery_code',
+  ): Promise<LoginResult> {
+    const session = await this.sessions.create(user, client, { ...meta, deviceName });
     await this.audit.securityEvent({
       userId: user.id,
       type: 'auth.login_succeeded',
       severity: 'info',
       ...meta,
-      metadata: { client: input.client, sessionId: session.sessionId },
+      metadata: { client, method, sessionId: session.sessionId },
     });
 
-    const response: LoginResponse = { user: await this.toMe(user) };
+    const response: AuthenticatedLoginResponse = {
+      status: 'authenticated',
+      user: await this.toMe(user),
+    };
     if (session.tokens) response.tokens = session.tokens;
     return { response, session };
+  }
+
+  private async assertNotLocked(
+    user: { id: string; lockedUntil: Date | null },
+    meta: RequestMeta,
+  ): Promise<void> {
+    const now = Date.now();
+    if (!user.lockedUntil || user.lockedUntil.getTime() <= now) return;
+    await this.audit.securityEvent({
+      userId: user.id,
+      type: 'auth.login_blocked_locked',
+      severity: 'warning',
+      ...meta,
+    });
+    throw new ApiError(429, 'ACCOUNT_LOCKED', {
+      retryAfterSeconds: Math.ceil((user.lockedUntil.getTime() - now) / 1000),
+    });
+  }
+
+  /** Wrong password or 2FA code: counts towards the account lockout (threat model T1). */
+  private async registerFailure(userId: string, meta: RequestMeta, type: string): Promise<void> {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: { increment: 1 } },
+      select: { failedLoginCount: true },
+    });
+    const lockMs = lockoutDurationMs(updated.failedLoginCount);
+    if (lockMs > 0) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { lockedUntil: new Date(Date.now() + lockMs) },
+      });
+    }
+    await this.audit.securityEvent({
+      userId,
+      type: lockMs > 0 ? 'auth.account_locked' : type,
+      severity: 'warning',
+      ...meta,
+      metadata: { failedCount: updated.failedLoginCount },
+    });
+  }
+
+  private async clearFailures(user: {
+    id: string;
+    failedLoginCount: number;
+    lockedUntil: Date | null;
+  }): Promise<void> {
+    if (user.failedLoginCount === 0 && !user.lockedUntil) return;
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginCount: 0, lockedUntil: null },
+    });
   }
 
   async refresh(refreshToken: string, meta: RequestMeta): Promise<NativeTokens> {
@@ -307,6 +457,7 @@ export class AuthService {
         })),
       },
     });
+    const mfaEnabled = await this.mfa.isEnabled(user.id);
     return {
       id: user.id,
       email: user.email,
@@ -314,6 +465,9 @@ export class AuthService {
       role: user.role,
       locale: toLocale(user.locale),
       consentRequired: accepted < LEGAL_DOCUMENT_IDS.length,
+      mfaEnabled,
+      mfaSetupRequired: user.role !== 'user' && !mfaEnabled,
+      recoveryCodesRemaining: mfaEnabled ? await this.mfa.remainingRecoveryCodes(user.id) : 0,
       createdAt: user.createdAt.toISOString(),
     };
   }

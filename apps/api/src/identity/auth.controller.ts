@@ -5,9 +5,11 @@ import {
   type AcceptedResponse,
   consentRequestSchema,
   emailOnlyRequestSchema,
+  loginMfaRequestSchema,
   type LoginResponse,
   loginRequestSchema,
   type NativeTokens,
+  reauthenticateRequestSchema,
   refreshRequestSchema,
   registerRequestSchema,
   resetPasswordRequestSchema,
@@ -20,11 +22,11 @@ import { ZodBody } from '../common/openapi.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, type LoginResult } from './auth.service.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
 import { clearSessionCookies, cookieNames, readCookie, setSessionCookies } from './cookies.js';
 import { randomSecret } from './crypto.util.js';
-import { CurrentAuth, Meta, Public } from './decorators.js';
+import { AllowDuringMfaSetup, CurrentAuth, Meta, Public } from './decorators.js';
 
 const ACCEPTED: AcceptedResponse = { status: 'accepted' };
 const STRICT = { default: { limit: 5, ttl: 60_000 } };
@@ -86,8 +88,41 @@ export class AuthController {
     @Meta() meta: RequestMeta,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {
-    const { response, session } = await this.auth.login(body, meta);
-    if (session.cookieToken) {
+    return this.finishLogin(await this.auth.login(body, meta), res);
+  }
+
+  /** Second step for accounts with 2FA: authenticator code or a recovery code. */
+  @Public()
+  @Throttle(LOGIN)
+  @Post('login/mfa')
+  @HttpCode(200)
+  @ZodBody(loginMfaRequestSchema)
+  async loginMfa(
+    @Body(new ZodValidationPipe(loginMfaRequestSchema))
+    body: z.output<typeof loginMfaRequestSchema>,
+    @Meta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResponse> {
+    return this.finishLogin(await this.auth.loginMfa(body, meta), res);
+  }
+
+  /** Confirms identity again; critical actions are allowed for the next 10 minutes. */
+  @AllowDuringMfaSetup()
+  @Throttle(LOGIN)
+  @Post('reauthenticate')
+  @HttpCode(204)
+  @ZodBody(reauthenticateRequestSchema)
+  async reauthenticate(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodValidationPipe(reauthenticateRequestSchema))
+    body: z.output<typeof reauthenticateRequestSchema>,
+    @Meta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.auth.reauthenticate(auth, body, meta);
+  }
+
+  private finishLogin({ response, session }: LoginResult, res: Response): LoginResponse {
+    if (response.status === 'authenticated' && session?.cookieToken) {
       const csrf = randomSecret();
       setSessionCookies(res, this.env, {
         session: session.cookieToken,
@@ -111,6 +146,7 @@ export class AuthController {
     return this.auth.refresh(body.refreshToken, meta);
   }
 
+  @AllowDuringMfaSetup()
   @Post('logout')
   @HttpCode(204)
   async logout(
@@ -122,6 +158,7 @@ export class AuthController {
   }
 
   /** Current user; for web sessions also returns the CSRF token to keep in memory. */
+  @AllowDuringMfaSetup()
   @Get('session')
   async session(@CurrentAuth() auth: AuthContext, @Req() req: Request): Promise<SessionResponse> {
     const response: SessionResponse = { user: await this.auth.me(auth.userId) };
@@ -158,6 +195,7 @@ export class AuthController {
     await this.auth.resetPassword(body.token, body.newPassword, meta);
   }
 
+  @AllowDuringMfaSetup()
   @Post('consent')
   @HttpCode(204)
   @ZodBody(consentRequestSchema)
