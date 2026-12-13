@@ -9,7 +9,7 @@
     "dev": "vite --port 5174 --strictPort"
   },
   "dependencies": {
-    "music-metadata": "^13.0.2"
+    "music-metadata": "^13.0.5"
   },
   "devDependencies": {
     "typescript": "catalog:",
