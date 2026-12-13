@@ -49,6 +49,7 @@ interface LoginInput {
 
 type LoginMfaInput = z.output<typeof loginMfaRequestSchema>;
 type ReauthenticateInput = z.output<typeof reauthenticateRequestSchema>;
+type LoginMethod = 'password' | LoginMfaInput['method'];
 
 export interface LoginResult {
   response: LoginResponse;
@@ -185,7 +186,15 @@ export class AuthService {
     }
 
     await this.clearFailures(user);
-    return this.startSession(user, input.client, input.deviceName, meta, 'password');
+    const result = await this.startSession(user, input.client, input.deviceName, meta);
+    await this.recordLoginSucceeded(
+      user.id,
+      input.client,
+      result.session.sessionId,
+      meta,
+      'password',
+    );
+    return result;
   }
 
   /** Second login step: a code from the authenticator app or a single-use recovery code. */
@@ -218,13 +227,20 @@ export class AuthService {
       });
       await this.sendSecurityNotice(user, 'recovery_code_used');
     }
-    return this.startSession(
+    const result = await this.startSession(
       user,
       challenge.client,
       challenge.deviceName ?? undefined,
       meta,
+    );
+    await this.recordLoginSucceeded(
+      user.id,
+      challenge.client,
+      result.session.sessionId,
+      meta,
       input.method,
     );
+    return result;
   }
 
   /**
@@ -277,28 +293,40 @@ export class AuthService {
     });
   }
 
+  /**
+   * Creates the session and the login response. The login method is deliberately not a
+   * parameter: it is recorded by `recordLoginSucceeded`, so that no credential-type label
+   * is passed into the call whose result carries the session token.
+   */
   private async startSession(
     user: UserRecord,
     client: 'web' | 'native',
     deviceName: string | undefined,
     meta: RequestMeta,
-    method: 'password' | 'totp' | 'recovery_code',
-  ): Promise<LoginResult> {
+  ): Promise<LoginResult & { session: CreatedSession }> {
     const session = await this.sessions.create(user, client, { ...meta, deviceName });
-    await this.audit.securityEvent({
-      userId: user.id,
-      type: 'auth.login_succeeded',
-      severity: 'info',
-      ...meta,
-      metadata: { client, method, sessionId: session.sessionId },
-    });
-
     const response: AuthenticatedLoginResponse = {
       status: 'authenticated',
       user: await this.toMe(user),
     };
     if (session.tokens) response.tokens = session.tokens;
     return { response, session };
+  }
+
+  private async recordLoginSucceeded(
+    userId: string,
+    client: 'web' | 'native',
+    sessionId: string,
+    meta: RequestMeta,
+    method: LoginMethod,
+  ): Promise<void> {
+    await this.audit.securityEvent({
+      userId,
+      type: 'auth.login_succeeded',
+      severity: 'info',
+      ...meta,
+      metadata: { client, method, sessionId },
+    });
   }
 
   private async assertNotLocked(
