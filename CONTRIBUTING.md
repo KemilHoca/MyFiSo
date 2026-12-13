@@ -39,6 +39,31 @@ Owner sessions; the password stays the same.
 production it is required (`node -e "console.log(crypto.randomBytes(32).toString('base64'))"`) and
 must be backed up, because losing it makes every enrolled authenticator unusable.
 
+### Testing on an Android phone or emulator
+
+Native clients authenticate with bearer tokens, so they need no cookie or `APP_ORIGIN` setup. The
+development API listens on `127.0.0.1` only, on purpose. Reach it from the device through USB with
+`adb reverse` instead of exposing it on the network:
+
+1. Install Android SDK Platform-Tools (`adb`); for an emulator, Android Studio. On a phone, turn
+   on USB debugging, connect it and check `adb devices`.
+2. Start the API and worker (`pnpm stack:up`), then forward the API and Metro ports:
+
+   ```sh
+   adb reverse tcp:3000 tcp:3000
+   adb reverse tcp:8081 tcp:8081
+   ```
+
+3. Run `pnpm --filter @myfiso/app start` and press `a`. The app opens in Expo Go (SDK 58) and
+   the default `EXPO_PUBLIC_API_URL` (`http://localhost:3000`) reaches the API on your computer.
+   Repeat the `adb reverse` commands after reconnecting the device.
+4. E-mail links point to the web app (`APP_ORIGIN`). Open them from Mailpit in the browser on your
+   computer; the result applies to the account everywhere.
+
+Do not bind the API to `0.0.0.0` or open a public tunnel to it for testing. Preview APKs from EAS
+cannot reach `localhost` and refuse plain HTTP; they need a deployed HTTPS API (staging, `v0.6`).
+iOS needs a Mac or an EAS development build and an Apple Developer account (decision D16).
+
 `packages/domain` holds the validation schemas and API types shared by the API and the app. It is
 compiled to `dist/`; recursive commands (`pnpm build`, `pnpm test`, …) build it first. After
 changing it, run `pnpm --filter @myfiso/domain build` before running a single app or the API.

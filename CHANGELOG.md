@@ -7,7 +7,16 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) biçimini i
 ### Eklendi
 
 - `v0.1` ve `v0.2` öncesi mimari kararlar: ADR-0007 – ADR-0013 (oturum modeli, yerel depolama, logout sonrası kilit açma, sync motoru, cihazdaki veri kapsamı, E2EE kapsamı, e-posta gönderimi).
-
+- Ürün uygulaması için EAS Android önizleme derlemesi (`preview` profili, APK). Uygulamanın cihazda açıldığını Owner doğruladı; `v0.0.1`'den taşınan kabul kriteri kapandı.
+- Yapılandırılmış JSON log (`nestjs-pino`); parola, token, cookie, `Authorization` ve e-posta alanları maskelenir.
+- E-posta gönderimi: SMTP adaptörü, TR/EN şablonlar, pg-boss `mail.send` kuyruğu; geliştirmede ve CI'da Mailpit.
+- Değiştirilemez `audit_log` ve `security_event` tabloları; ilk Prisma migration'ları; CI'da test kapsamı raporu.
+- `packages/domain`: API ve uygulamanın ortak doğrulama şemaları, tipleri ve hata kodları.
+- Kayıt (Argon2id, en az 8 karakter, yaygın parola reddi), e-posta doğrulama, giriş/çıkış ve parola sıfırlama. Kayıt ve sıfırlama, hesabın var olup olmadığını belli etmez.
+- Oturumlar (ADR-0007): web'de `HttpOnly` cookie + CSRF koruması, native'de kısa ömürlü erişim token'ı ve her yenilemede değişen refresh token; eski refresh token'ın tekrar kullanımı oturumu kapatır.
+- IP bazlı istek sınırı ve hesap bazlı artan süreli giriş kilidi.
+- TASLAK Kullanım Koşulları ve Gizlilik Politikası; kabul edilen sürümlerin kaydı ve sürüm değişince yeniden onay.
+- Tehdit modeli belgesi (`docs/security/threat-model.md`).
 - İki adımlı doğrulama (TOTP, RFC 6238): QR kodu veya elle girilen anahtarla kurulum, girişte ikinci adım, tek kullanımlık 10 kurtarma kodu, tekrar kullanılan kodların reddi. Owner ve Admin için zorunlu.
 - Kritik işlemlerden önce yeniden doğrulama (son 10 dakika içinde parola veya 2FA kodu).
 - Owner bootstrap: sunucu komutu `owner:bootstrap-code` tek kullanımlık bir kod üretir; Owner kodu uygulamada girer ve 2FA kurmadan devam edemez.
@@ -21,6 +30,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) biçimini i
 - Hesabı geçici kapatma (tekrar girişte açılır) ve 14 günlük iptal süreli kalıcı silme; süre dolunca worker hesabı siler.
 - Yeni cihazdan giriş, parola ve e-posta değişikliği, hesap kapatma/açma ve silme için güvenlik e-postaları.
 - Worker'da zamanlanmış işler: silinecek hesaplar (15 dakikada bir) ve biten oturumlarla kullanılmış tek kullanımlık kodların temizliği (günlük).
+- E-posta sağlayıcısı karşılaştırması ve önerisi (D17, `docs/architecture/research/`); Android cihaz veya emülatörde test rehberi (`CONTRIBUTING.md`).
 
 ### Değişti
 
