@@ -8,6 +8,16 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) biçimini i
 
 - `v0.1` ve `v0.2` öncesi mimari kararlar: ADR-0007 – ADR-0013 (oturum modeli, yerel depolama, logout sonrası kilit açma, sync motoru, cihazdaki veri kapsamı, E2EE kapsamı, e-posta gönderimi).
 
+### Değişti
+
+- Expo SDK 58 yama sürümleri birlikte güncellendi (`expo install --fix`): `expo` 58.1.3, `expo-router` 58.1.0, `react-native` 0.88.2, `react-native-screens` 4.31.0 ve ilgili modüller. `@react-native/metro-config` 0.88.2'ye sabitlendi.
+- `nodemailer` 10.6.6 (bir e-postanın eklerinin sonraki e-postalara karışması dahil hata düzeltmeleri).
+
+### Güvenlik
+
+- `cross-spawn` 7.1.2: Windows'ta komut ve argüman enjeksiyonu açıkları (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+- `minimatch` 11.0.10: düşük önem dereceli önbellek açığı.
+
 ## [0.0.1] - 2026-11-29
 
 Teknik temel sürümü. Kullanıcıya yönelik bir ürün özelliği içermez.
