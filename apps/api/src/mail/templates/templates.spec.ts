@@ -27,6 +27,27 @@ describe('mail templates', () => {
     }
   });
 
+  it('fills the time and detail of security notices in both languages', () => {
+    for (const locale of ['tr', 'en'] as const) {
+      const mail = renderMail({
+        to: 'a@example.com',
+        locale,
+        template: 'security-notice',
+        params: {
+          kind: 'new_sign_in',
+          link: 'http://localhost:8081/security',
+          at: '2026-12-14T09:30:00.000Z',
+          detail: 'Pixel <9>',
+        },
+      });
+      expect(mail.text).toContain('Pixel <9>');
+      expect(mail.text).toContain('2026');
+      expect(mail.text).toContain('09:30');
+      expect(mail.text).not.toMatch(/\{(at|detail)\}/);
+      expect(mail.html).toContain('Pixel &lt;9&gt;');
+    }
+  });
+
   it('escapes HTML in interpolated values', () => {
     const mail = renderMail({
       to: 'a@example.com',

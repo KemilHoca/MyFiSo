@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AuthenticatedLoginResponse,
+  describeDevice,
   type LegalDocumentId,
   type loginMfaRequestSchema,
   type LoginResponse,
@@ -63,6 +64,8 @@ interface UserRecord {
   emailVerifiedAt: Date | null;
   role: UserRole;
   locale: string;
+  username: string | null;
+  deactivatedAt: Date | null;
   createdAt: Date;
 }
 
@@ -186,11 +189,12 @@ export class AuthService {
     }
 
     await this.clearFailures(user);
+    const login = { client: input.client, deviceName: input.deviceName };
+    const newDevice = await this.prepareLogin(user, login, meta);
     const result = await this.startSession(user, input.client, input.deviceName, meta);
     await this.recordLoginSucceeded(
-      user.id,
-      input.client,
-      result.session.sessionId,
+      user,
+      { ...login, sessionId: result.session.sessionId, newDevice },
       meta,
       'password',
     );
@@ -227,16 +231,12 @@ export class AuthService {
       });
       await this.sendSecurityNotice(user, 'recovery_code_used');
     }
-    const result = await this.startSession(
-      user,
-      challenge.client,
-      challenge.deviceName ?? undefined,
-      meta,
-    );
+    const login = { client: challenge.client, deviceName: challenge.deviceName ?? undefined };
+    const newDevice = await this.prepareLogin(user, login, meta);
+    const result = await this.startSession(user, login.client, login.deviceName, meta);
     await this.recordLoginSucceeded(
-      user.id,
-      challenge.client,
-      result.session.sessionId,
+      user,
+      { ...login, sessionId: result.session.sessionId, newDevice },
       meta,
       input.method,
     );
@@ -284,13 +284,52 @@ export class AuthService {
   async sendSecurityNotice(
     user: { email: string; locale: string },
     kind: SecurityNoticeKind,
+    extra: { at?: Date; detail?: string } = {},
   ): Promise<void> {
     await this.mail.enqueue({
       to: user.email,
       locale: toLocale(user.locale),
       template: 'security-notice',
-      params: { kind, link: this.link(kind === 'mfa_reset_by_operator' ? '/login' : '/security') },
+      params: {
+        kind,
+        link: this.appLink(NOTICE_PATHS[kind] ?? '/security'),
+        ...(extra.at ? { at: extra.at.toISOString() } : {}),
+        ...(extra.detail ? { detail: extra.detail } : {}),
+      },
     });
+  }
+
+  /** Absolute link into the app, optionally carrying a one-time token. */
+  appLink(path: string, token?: string): string {
+    const url = new URL(path, this.env.APP_ORIGIN);
+    if (token) url.searchParams.set('token', token);
+    return url.toString();
+  }
+
+  /**
+   * Runs after the credentials were accepted and before the session exists: reopens a
+   * temporarily closed account and tells whether this device was seen before.
+   */
+  private async prepareLogin(
+    user: UserRecord,
+    login: { client: 'web' | 'native'; deviceName: string | undefined },
+    meta: RequestMeta,
+  ): Promise<boolean> {
+    if (user.deactivatedAt) {
+      await this.prisma.user.update({ where: { id: user.id }, data: { deactivatedAt: null } });
+      await this.audit.record({
+        actorUserId: user.id,
+        action: 'account.reactivated',
+        targetType: 'user',
+        targetId: user.id,
+      });
+      await this.sendSecurityNotice(user, 'account_reactivated');
+    }
+    const device = await this.sessions.isKnownDevice(user.id, login.client, {
+      ...meta,
+      deviceName: login.deviceName,
+    });
+    return !device.known;
   }
 
   /**
@@ -314,19 +353,34 @@ export class AuthService {
   }
 
   private async recordLoginSucceeded(
-    userId: string,
-    client: 'web' | 'native',
-    sessionId: string,
+    user: UserRecord,
+    login: {
+      client: 'web' | 'native';
+      deviceName: string | undefined;
+      sessionId: string;
+      newDevice: boolean;
+    },
     meta: RequestMeta,
     method: LoginMethod,
   ): Promise<void> {
     await this.audit.securityEvent({
-      userId,
+      userId: user.id,
       type: 'auth.login_succeeded',
       severity: 'info',
       ...meta,
-      metadata: { client, method, sessionId },
+      metadata: {
+        client: login.client,
+        method,
+        sessionId: login.sessionId,
+        newDevice: login.newDevice,
+      },
     });
+    if (login.newDevice) {
+      await this.sendSecurityNotice(user, 'new_sign_in', {
+        at: new Date(),
+        detail: describeDevice(login.deviceName ?? null, meta.userAgent),
+      });
+    }
   }
 
   private async assertNotLocked(
@@ -407,7 +461,7 @@ export class AuthService {
       locale: toLocale(user.locale),
       template: 'password-reset',
       params: {
-        link: this.link('/reset-password', token),
+        link: this.appLink('/reset-password', token),
         expiresInMinutes: RESET_PASSWORD_TTL_MS / 60_000,
       },
     });
@@ -447,7 +501,7 @@ export class AuthService {
       to: user.email,
       locale: toLocale(user.locale),
       template: 'password-changed',
-      params: { resetLink: this.link('/forgot-password') },
+      params: { resetLink: this.appLink('/forgot-password') },
     });
   }
 
@@ -486,6 +540,10 @@ export class AuthService {
       },
     });
     const mfaEnabled = await this.mfa.isEnabled(user.id);
+    const deletion = await this.prisma.accountDeletionRequest.findUnique({
+      where: { userId: user.id },
+      select: { scheduledFor: true },
+    });
     return {
       id: user.id,
       email: user.email,
@@ -496,14 +554,10 @@ export class AuthService {
       mfaEnabled,
       mfaSetupRequired: user.role !== 'user' && !mfaEnabled,
       recoveryCodesRemaining: mfaEnabled ? await this.mfa.remainingRecoveryCodes(user.id) : 0,
+      username: user.username,
+      deletionScheduledFor: deletion?.scheduledFor.toISOString() ?? null,
       createdAt: user.createdAt.toISOString(),
     };
-  }
-
-  private assertNotCommon(password: string): void {
-    if (this.passwords.isCommon(password)) {
-      throw new ApiError(400, 'VALIDATION_FAILED', { fields: { password: 'PASSWORD_TOO_COMMON' } });
-    }
   }
 
   private async inCooldown(userId: string, purpose: 'verify_email' | 'reset_password') {
@@ -518,7 +572,7 @@ export class AuthService {
       locale: toLocale(user.locale),
       template: 'email-verification',
       params: {
-        link: this.link('/verify-email', token),
+        link: this.appLink('/verify-email', token),
         expiresInHours: VERIFY_EMAIL_TTL_MS / 3_600_000,
       },
     });
@@ -529,17 +583,31 @@ export class AuthService {
       to: user.email,
       locale: toLocale(user.locale),
       template: 'account-exists',
-      params: { loginLink: this.link('/login'), resetLink: this.link('/forgot-password') },
+      params: { loginLink: this.appLink('/login'), resetLink: this.appLink('/forgot-password') },
     });
   }
 
-  private link(path: string, token?: string): string {
-    const url = new URL(path, this.env.APP_ORIGIN);
-    if (token) url.searchParams.set('token', token);
-    return url.toString();
+  /** Rejects passwords from the common-password list (threat model T2). */
+  assertNotCommon(password: string): void {
+    if (this.passwords.isCommon(password)) {
+      throw new ApiError(400, 'VALIDATION_FAILED', { fields: { password: 'PASSWORD_TOO_COMMON' } });
+    }
   }
 }
 
-function toLocale(value: string): Locale {
+/** Where the button of each security e-mail leads; everything else opens `/security`. */
+const NOTICE_PATHS: Partial<Record<SecurityNoticeKind, string>> = {
+  mfa_reset_by_operator: '/login',
+  new_sign_in: '/sessions',
+  account_reactivated: '/sessions',
+  password_changed: '/forgot-password',
+  email_changed: '/login',
+  account_deactivated: '/login',
+  deletion_requested: '/login',
+  deletion_cancelled: '/',
+  account_deleted: '/',
+};
+
+export function toLocale(value: string): Locale {
   return value === 'en' ? 'en' : 'tr';
 }

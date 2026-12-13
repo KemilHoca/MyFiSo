@@ -1,5 +1,8 @@
 import type {
   AcceptedResponse,
+  AccountDeletionResponse,
+  ChangeEmailRequest,
+  ChangePasswordRequest,
   ConsentRequest,
   EmailOnlyRequest,
   LoginMfaRequest,
@@ -9,12 +12,16 @@ import type {
   MfaSetupResponse,
   NativeTokens,
   OwnerClaimRequest,
+  ProfileResponse,
   ReauthenticateRequest,
   RecoveryCodesResponse,
   RegisterRequest,
   ResetPasswordRequest,
+  RevokedSessionsResponse,
+  SessionListResponse,
   SessionResponse,
   TokenRequest,
+  UpdateProfileRequest,
 } from '@myfiso/domain';
 import { Platform } from 'react-native';
 
@@ -24,6 +31,7 @@ import { API_URL } from '@/config';
 import { ApiRequestError } from './errors';
 
 const IS_WEB = Platform.OS === 'web';
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 const ACCESS_TOKEN_MARGIN_MS = 30_000;
 
 /**
@@ -102,6 +110,53 @@ class ApiClient {
     return this.request<void>('POST', '/auth/owner/claim', body);
   }
 
+  profile() {
+    return this.request<ProfileResponse>('GET', '/account/profile');
+  }
+
+  updateProfile(body: UpdateProfileRequest) {
+    return this.request<ProfileResponse>('PATCH', '/account/profile', body);
+  }
+
+  changeEmail(body: ChangeEmailRequest) {
+    return this.request<AcceptedResponse>('POST', '/account/email', body);
+  }
+
+  /** Opened from the link sent to the new address; works without a session. */
+  confirmEmailChange(body: TokenRequest) {
+    return this.request<void>('POST', '/account/email/confirm', body, { auth: false });
+  }
+
+  changePassword(body: ChangePasswordRequest) {
+    return this.request<void>('POST', '/account/password', body);
+  }
+
+  sessions() {
+    return this.request<SessionListResponse>('GET', '/account/sessions');
+  }
+
+  async revokeSession(id: string, current: boolean): Promise<void> {
+    await this.request<void>('DELETE', `/account/sessions/${encodeURIComponent(id)}`);
+    if (current) await this.clearLocalSession();
+  }
+
+  revokeOtherSessions() {
+    return this.request<RevokedSessionsResponse>('POST', '/account/sessions/revoke-others');
+  }
+
+  async deactivateAccount(): Promise<void> {
+    await this.request<void>('POST', '/account/deactivate');
+    await this.clearLocalSession();
+  }
+
+  requestAccountDeletion() {
+    return this.request<AccountDeletionResponse>('POST', '/account/deletion');
+  }
+
+  cancelAccountDeletion() {
+    return this.request<void>('POST', '/account/deletion/cancel');
+  }
+
   private async acceptLogin(response: LoginResponse): Promise<LoginResponse> {
     if (response.status === 'authenticated') {
       if (response.csrfToken) this.csrfToken = response.csrfToken;
@@ -178,7 +233,7 @@ class ApiClient {
   }
 
   private async request<T>(
-    method: 'GET' | 'POST',
+    method: HttpMethod,
     path: string,
     body?: unknown,
     options: { auth?: boolean } = {},
@@ -218,7 +273,7 @@ class ApiClient {
   }
 
   private async send<T>(
-    method: 'GET' | 'POST',
+    method: HttpMethod,
     path: string,
     body: unknown,
     headers: Record<string, string>,

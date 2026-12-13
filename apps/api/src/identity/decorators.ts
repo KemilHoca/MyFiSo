@@ -17,6 +17,21 @@ export const ALLOW_DURING_MFA_SETUP = 'myfiso:allowDuringMfaSetup';
 export const AllowDuringMfaSetup = (): MethodDecorator & ClassDecorator =>
   SetMetadata(ALLOW_DURING_MFA_SETUP, true);
 
+export const ALLOW_DURING_DELETION_PENDING = 'myfiso:allowDuringDeletionPending';
+
+/**
+ * While a permanent deletion is scheduled only routes marked with this decorator answer
+ * (session, logout, cancelling the deletion); everything else is `ACCOUNT_DELETION_PENDING`.
+ */
+export const AllowDuringDeletionPending = (): MethodDecorator & ClassDecorator =>
+  SetMetadata(ALLOW_DURING_DELETION_PENDING, true);
+
+export const REQUIRE_VERIFIED_EMAIL = 'myfiso:requireVerifiedEmail';
+
+/** Accounts with an unverified e-mail address get `EMAIL_NOT_VERIFIED` (PRD §5). */
+export const RequireVerifiedEmail = (): MethodDecorator & ClassDecorator =>
+  SetMetadata(REQUIRE_VERIFIED_EMAIL, true);
+
 export type AuthenticatedRequest = Request & { auth?: AuthContext };
 
 /** The authenticated caller (only on non-public routes). */

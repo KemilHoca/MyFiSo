@@ -26,6 +26,18 @@ export const ERROR_CODES = [
   'MFA_NOT_ENABLED',
   /** Owner and Admin accounts cannot turn 2FA off. */
   'MFA_REQUIRED_FOR_ROLE',
+  /** Field codes for profile updates. */
+  'USERNAME_INVALID',
+  'USERNAME_RESERVED',
+  'USERNAME_TAKEN',
+  'TEXT_TOO_LONG',
+  'URL_INVALID',
+  /** The new e-mail address is the current one. */
+  'EMAIL_UNCHANGED',
+  /** Deletion is scheduled; only cancelling it (and signing out) is allowed. */
+  'ACCOUNT_DELETION_PENDING',
+  /** The Owner account cannot be closed or deleted from the app (ADR-0014). */
+  'OWNER_ACCOUNT_PROTECTED',
   'INTERNAL_ERROR',
 ] as const;
 

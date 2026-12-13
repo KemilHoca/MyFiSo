@@ -38,6 +38,26 @@ export function useErrorText() {
           return t('security.setupRequired');
         case 'EMAIL_NOT_VERIFIED':
           return t('errors.emailNotVerified');
+        case 'REAUTH_REQUIRED':
+          return t('security.reauthIntro');
+        case 'USERNAME_INVALID':
+          return t('errors.usernameInvalid');
+        case 'USERNAME_RESERVED':
+          return t('errors.usernameReserved');
+        case 'USERNAME_TAKEN':
+          return t('errors.usernameTaken');
+        case 'TEXT_TOO_LONG':
+          return t('errors.textTooLong');
+        case 'URL_INVALID':
+          return t('errors.urlInvalid');
+        case 'EMAIL_UNCHANGED':
+          return t('errors.emailUnchanged');
+        case 'ACCOUNT_DELETION_PENDING':
+          return t('errors.deletionPending');
+        case 'OWNER_ACCOUNT_PROTECTED':
+          return t('accountSettings.ownerProtected');
+        case 'NOT_FOUND':
+          return t('errors.notFound');
         default:
           return t('errors.generic');
       }

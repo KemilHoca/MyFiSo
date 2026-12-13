@@ -8,6 +8,8 @@ export interface AuthContext {
   emailVerified: boolean;
   /** A confirmed TOTP authenticator exists. */
   mfaEnabled: boolean;
+  /** A permanent deletion is scheduled; only cancelling it is allowed (PRD §5). */
+  deletionPending: boolean;
   client: ClientKind;
 }
 

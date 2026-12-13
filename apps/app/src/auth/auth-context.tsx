@@ -33,6 +33,8 @@ interface AuthContextValue {
     code: string,
   ) => Promise<void>;
   logout: () => Promise<void>;
+  /** The server already ended this session (closing the account, ending it from the list). */
+  signedOutByServer: () => void;
   reload: () => Promise<void>;
   acceptConsent: () => Promise<void>;
 }
@@ -99,6 +101,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signedOutByServer = useCallback(() => {
+    setState({ status: 'signedOut', user: null });
+  }, []);
+
   const reload = useCallback(async () => {
     const session = await api.session();
     signedIn(session.user);
@@ -115,8 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const value = useMemo(
-    () => ({ state, login, completeMfa, logout, reload, acceptConsent }),
-    [state, login, completeMfa, logout, reload, acceptConsent],
+    () => ({ state, login, completeMfa, logout, signedOutByServer, reload, acceptConsent }),
+    [state, login, completeMfa, logout, signedOutByServer, reload, acceptConsent],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

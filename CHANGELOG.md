@@ -14,10 +14,18 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) biçimini i
 - Owner 2FA kurtarması: sunucu komutu `owner:reset-2fa --confirm` (ADR-0014).
 - 2FA açma/kapatma, kurtarma kodu kullanımı ve yenilenmesi, Owner rolü ve 2FA sıfırlaması için güvenlik e-postaları.
 - Uygulamada Güvenlik ekranı.
+- Profil: benzersiz kullanıcı adı (Türkçe harfler ASCII'ye çevrilir, ayrılmış adlar reddedilir), görünen ad, biyografi, en fazla 5 sosyal bağlantı ve uygulama/e-posta dili. Profil yalnızca hesap sahibine görünür.
+- E-posta değiştirme: yeni adrese onay bağlantısı, eski adrese istek ve sonuç bildirimi.
+- Uygulama içinden parola değiştirme; diğer cihazlardaki oturumlar kapatılır.
+- Oturum listesi (cihaz/tarayıcı ve son etkinlik), tekil oturum ve diğer tüm oturumları kapatma.
+- Hesabı geçici kapatma (tekrar girişte açılır) ve 14 günlük iptal süreli kalıcı silme; süre dolunca worker hesabı siler.
+- Yeni cihazdan giriş, parola ve e-posta değişikliği, hesap kapatma/açma ve silme için güvenlik e-postaları.
+- Worker'da zamanlanmış işler: silinecek hesaplar (15 dakikada bir) ve biten oturumlarla kullanılmış tek kullanımlık kodların temizliği (günlük).
 
 ### Değişti
 
 - Giriş yanıtı artık `status` alanı taşır (`authenticated` veya `mfa_required`).
+- `MeResponse` yeni alanlar içerir: `username`, `deletionScheduledFor`. Silme bekleyen hesapta API, oturum, çıkış ve iptal dışındaki istekleri `ACCOUNT_DELETION_PENDING` ile reddeder.
 - Expo SDK 58 yama sürümleri birlikte güncellendi (`expo install --fix`): `expo` 58.1.3, `expo-router` 58.1.0, `react-native` 0.88.2, `react-native-screens` 4.31.0 ve ilgili modüller. `@react-native/metro-config` 0.88.2'ye sabitlendi.
 - `nodemailer` 10.6.6 (bir e-postanın eklerinin sonraki e-postalara karışması dahil hata düzeltmeleri).
 

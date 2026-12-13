@@ -22,10 +22,128 @@ const NOT_YOU: Record<MailLocale, string> = {
   en: 'If this was not you, change your password immediately and contact us.',
 };
 
-const SECURITY_NOTICES: Record<
-  SecurityNoticeKind,
-  Record<MailLocale, { subject: string; body: string; action: string }>
-> = {
+interface NoticeText {
+  subject: string;
+  /** May contain `{at}` and `{detail}`, filled from the job parameters. */
+  body: string;
+  action: string;
+}
+
+/** Notices about something the user can no longer undo or act on skip the "not you" line. */
+const WITHOUT_NOT_YOU: ReadonlySet<SecurityNoticeKind> = new Set([
+  'deletion_cancelled',
+  'account_deleted',
+]);
+
+const SECURITY_NOTICES: Record<SecurityNoticeKind, Record<MailLocale, NoticeText>> = {
+  new_sign_in: {
+    tr: {
+      subject: 'MyFiSo hesabınıza yeni bir cihazdan giriş yapıldı',
+      body: 'Hesabınıza daha önce görmediğimiz bir cihaz veya tarayıcıdan giriş yapıldı: {detail}. Zaman: {at}. Bu sizseniz bir şey yapmanız gerekmiyor.',
+      action: 'Oturumları gözden geçir',
+    },
+    en: {
+      subject: 'New sign-in to your MyFiSo account',
+      body: 'Your account was signed in from a device or browser we have not seen before: {detail}. Time: {at}. If this was you, there is nothing to do.',
+      action: 'Review sessions',
+    },
+  },
+  password_changed: {
+    tr: {
+      subject: 'MyFiSo parolanız değiştirildi',
+      body: 'Hesabınızın parolası güvenlik ayarlarından değiştirildi ve diğer cihazlardaki oturumlar kapatıldı.',
+      action: 'Parolamı sıfırla',
+    },
+    en: {
+      subject: 'Your MyFiSo password was changed',
+      body: 'The password of your account was changed in the security settings and sessions on other devices were signed out.',
+      action: 'Reset my password',
+    },
+  },
+  email_change_requested: {
+    tr: {
+      subject: 'MyFiSo e-posta adresinizi değiştirme isteği',
+      body: 'Hesabınızın e-posta adresini {detail} olarak değiştirmek için bir istek yapıldı. Değişiklik, yeni adrese gönderilen bağlantı açılınca tamamlanır.',
+      action: 'Güvenlik ayarlarını aç',
+    },
+    en: {
+      subject: 'Request to change your MyFiSo e-mail address',
+      body: 'Someone asked to change the e-mail address of your account to {detail}. The change is completed when the link sent to the new address is opened.',
+      action: 'Open security settings',
+    },
+  },
+  email_changed: {
+    tr: {
+      subject: 'MyFiSo e-posta adresiniz değiştirildi',
+      body: 'Hesabınızın e-posta adresi değiştirildi. Bu adres artık hesaba bağlı değil; bu adrese gönderilmiş parola sıfırlama bağlantıları geçersiz.',
+      action: 'Giriş yap',
+    },
+    en: {
+      subject: 'Your MyFiSo e-mail address was changed',
+      body: 'The e-mail address of your account was changed. This address is no longer linked to the account, and password reset links sent to it no longer work.',
+      action: 'Sign in',
+    },
+  },
+  account_deactivated: {
+    tr: {
+      subject: 'MyFiSo hesabınız geçici olarak kapatıldı',
+      body: 'Hesabınız geçici olarak kapatıldı ve tüm oturumlarınız sonlandırıldı. Tekrar giriş yaptığınızda hesabınız yeniden açılır.',
+      action: 'Giriş yap',
+    },
+    en: {
+      subject: 'Your MyFiSo account was closed temporarily',
+      body: 'Your account was closed temporarily and all sessions were signed out. Signing in again reopens it.',
+      action: 'Sign in',
+    },
+  },
+  account_reactivated: {
+    tr: {
+      subject: 'MyFiSo hesabınız yeniden açıldı',
+      body: 'Geçici olarak kapatılan hesabınıza giriş yapıldığı için hesabınız yeniden açıldı.',
+      action: 'Oturumları gözden geçir',
+    },
+    en: {
+      subject: 'Your MyFiSo account was reopened',
+      body: 'Your temporarily closed account was reopened because someone signed in to it.',
+      action: 'Review sessions',
+    },
+  },
+  deletion_requested: {
+    tr: {
+      subject: 'MyFiSo hesabınız silinecek',
+      body: 'Hesabınızın kalıcı olarak silinmesi istendi ve diğer oturumlarınız kapatıldı. Hesabınız ve verileriniz {at} tarihinde kalıcı olarak silinecek. O zamana kadar giriş yapıp silme talebini iptal edebilirsiniz.',
+      action: 'Giriş yap ve iptal et',
+    },
+    en: {
+      subject: 'Your MyFiSo account will be deleted',
+      body: 'Permanent deletion of your account was requested and your other sessions were signed out. Your account and data will be deleted permanently on {at}. Until then you can sign in and cancel the request.',
+      action: 'Sign in to cancel',
+    },
+  },
+  deletion_cancelled: {
+    tr: {
+      subject: 'MyFiSo hesap silme talebi iptal edildi',
+      body: 'Hesabınızın silinme talebi iptal edildi. Hesabınız kullanılmaya devam ediyor.',
+      action: 'MyFiSo’yu aç',
+    },
+    en: {
+      subject: 'MyFiSo account deletion cancelled',
+      body: 'The deletion request for your account was cancelled. Your account stays active.',
+      action: 'Open MyFiSo',
+    },
+  },
+  account_deleted: {
+    tr: {
+      subject: 'MyFiSo hesabınız silindi',
+      body: 'MyFiSo hesabınız ve hesaba bağlı veriler kalıcı olarak silindi. Bu adrese hesapla ilgili başka e-posta gönderilmeyecek.',
+      action: 'MyFiSo’yu aç',
+    },
+    en: {
+      subject: 'Your MyFiSo account was deleted',
+      body: 'Your MyFiSo account and its data were deleted permanently. No further account e-mails will be sent to this address.',
+      action: 'Open MyFiSo',
+    },
+  },
   mfa_enabled: {
     tr: {
       subject: 'MyFiSo hesabınızda iki adımlı doğrulama açıldı',
@@ -189,16 +307,50 @@ const renderers: Renderers = {
           footer: SECURITY_FOOTER.en,
         }),
 
+  'email-change': ({ locale, params }) =>
+    locale === 'tr'
+      ? renderLayout({
+          subject: 'MyFiSo yeni e-posta adresinizi onaylayın',
+          paragraphs: [
+            'Bu adresi MyFiSo hesabınızın yeni e-posta adresi yapmak için bağlantıyı açın. Onaylayana kadar hesabınız eski adresi kullanmaya devam eder.',
+            `Bu bağlantı ${String(params.expiresInHours)} saat geçerlidir ve yalnızca bir kez kullanılabilir.`,
+          ],
+          action: { label: 'Yeni adresi onayla', url: params.link },
+          footer: FOOTER.tr,
+        })
+      : renderLayout({
+          subject: 'Confirm your new MyFiSo e-mail address',
+          paragraphs: [
+            'Open the link to make this the new e-mail address of your MyFiSo account. Until you confirm, the account keeps using the old address.',
+            `This link is valid for ${String(params.expiresInHours)} hours and can be used once.`,
+          ],
+          action: { label: 'Confirm new address', url: params.link },
+          footer: FOOTER.en,
+        }),
+
   'security-notice': ({ locale, params }) => {
     const notice = SECURITY_NOTICES[params.kind][locale];
+    const body = notice.body
+      .replace('{at}', params.at ? formatTime(params.at, locale) : '')
+      .replace('{detail}', params.detail ?? '');
     return renderLayout({
       subject: notice.subject,
-      paragraphs: [notice.body, NOT_YOU[locale]],
+      paragraphs: WITHOUT_NOT_YOU.has(params.kind) ? [body] : [body, NOT_YOU[locale]],
       action: { label: notice.action, url: params.link },
       footer: SECURITY_FOOTER[locale],
     });
   },
 };
+
+/** Dates in e-mails are shown in UTC so the text is the same wherever it is read. */
+function formatTime(iso: string, locale: MailLocale): string {
+  const formatted = new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(iso));
+  return `${formatted} (UTC)`;
+}
 
 export function renderMail<T extends MailTemplateId>(job: MailJob<T>): RenderedMail {
   const render = renderers[job.template] as (job: MailJob<T>) => RenderedMail;
