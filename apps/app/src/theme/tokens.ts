@@ -19,6 +19,7 @@ export const colors = {
     accent: '#1E8C7D',
     accentContrast: '#FFFFFF',
     border: '#D5DEDC',
+    danger: '#B3261E',
   },
   dark: {
     background: brand.darkAnthracite,
@@ -28,6 +29,7 @@ export const colors = {
     accent: brand.turquoise,
     accentContrast: brand.darkAnthracite,
     border: '#3A464D',
+    danger: '#F2B8B5',
   },
 } as const;
 

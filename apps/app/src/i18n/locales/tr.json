@@ -5,12 +5,92 @@
     "slogan": "Your Music. Your Library. Your Space."
   },
   "home": {
-    "status": "Geliştirme aşamasında — v0.0.1 teknik temel",
+    "status": "Geliştirme aşamasında — v0.1 kimlik ve oturum",
     "languageLabel": "Dil",
-    "switchTo": "{{language}} diline geç"
+    "switchTo": "{{language}} diline geç",
+    "signIn": "Giriş yap",
+    "createAccount": "Hesap oluştur"
   },
   "languages": {
     "tr": "Türkçe",
     "en": "English"
+  },
+  "fields": {
+    "email": "E-posta",
+    "password": "Parola",
+    "newPassword": "Yeni parola",
+    "passwordHint": "En az 8 karakter. Yaygın parolalar kabul edilmez."
+  },
+  "login": {
+    "title": "Giriş yap",
+    "submit": "Giriş yap",
+    "forgot": "Parolamı unuttum",
+    "noAccount": "Hesabın yok mu? Hesap oluştur"
+  },
+  "register": {
+    "title": "Hesap oluştur",
+    "submit": "Hesap oluştur",
+    "acceptPrefix": "Okudum ve kabul ediyorum:",
+    "terms": "Kullanım Koşulları",
+    "privacy": "Gizlilik Politikası",
+    "acceptRequired": "Devam etmek için Kullanım Koşulları ve Gizlilik Politikası'nı kabul etmelisin.",
+    "done": "Neredeyse bitti! E-posta adresine bir doğrulama bağlantısı gönderdik. Bağlantıyı açtıktan sonra giriş yapabilirsin.",
+    "haveAccount": "Zaten hesabın var mı? Giriş yap"
+  },
+  "verify": {
+    "title": "E-posta doğrulama",
+    "working": "E-posta adresin doğrulanıyor…",
+    "success": "E-posta adresin doğrulandı.",
+    "missingToken": "Bağlantı eksik. E-postadaki bağlantıyı tekrar açmayı dene.",
+    "continue": "Devam et",
+    "notVerified": "E-posta adresin henüz doğrulanmadı. Kütüphane özelliklerini kullanmak için e-postadaki bağlantıyı aç.",
+    "resend": "Doğrulama e-postasını tekrar gönder",
+    "resent": "Hesabın doğrulanmamışsa yeni bir bağlantı gönderdik."
+  },
+  "forgot": {
+    "title": "Parolamı unuttum",
+    "intro": "E-posta adresini yaz; hesabın varsa parola sıfırlama bağlantısı göndereceğiz.",
+    "submit": "Bağlantı gönder",
+    "sent": "Bu adrese bağlı bir hesap varsa sıfırlama bağlantısı gönderdik. Bağlantı 1 saat geçerlidir.",
+    "back": "Girişe dön"
+  },
+  "reset": {
+    "title": "Yeni parola belirle",
+    "intro": "Parolan değişince tüm cihazlardaki oturumlar kapatılır.",
+    "submit": "Parolayı değiştir",
+    "done": "Parolan değiştirildi. Yeni parolanla giriş yapabilirsin."
+  },
+  "account": {
+    "title": "Hoş geldin",
+    "signedInAs": "{{email}} olarak giriş yaptın.",
+    "placeholder": "Kütüphane özellikleri sonraki sürümde gelecek.",
+    "logout": "Çıkış yap"
+  },
+  "consent": {
+    "title": "Güncellenmiş belgeler",
+    "intro": "Kullanım Koşulları veya Gizlilik Politikası güncellendi. Devam etmek için yeni sürümleri kabul etmelisin.",
+    "accept": "Kabul ediyorum"
+  },
+  "legal": {
+    "draftBanner": "TASLAK — Bu metin yalnızca geliştirme ve test içindir. Yayından önce hukuk incelemesinden geçecektir.",
+    "version": "Sürüm: {{version}}",
+    "termsTitle": "Kullanım Koşulları",
+    "privacyTitle": "Gizlilik Politikası",
+    "termsBody": "MyFiSo, müzik üreticilerinin kendi kişisel kütüphanelerini, üretim bilgilerini ve lisans kayıtlarını yönetmesi için geliştirilen bir uygulamadır. Bu taslak sürümde hizmet test amaçlıdır; hizmetin kesintisiz çalışacağı veya verilerin kaybolmayacağı garanti edilmez. Hesabınızdaki içeriğin sahibi sizsiniz. Bir kullanıcı beyanı, hukuki sahipliğin bağımsız kanıtı değildir. Hesabınızı uygulama içinden kapatabilir veya silebilirsiniz.",
+    "privacyBody": "MyFiSo hesabınız için e-posta adresinizi, parolanızın tek yönlü özetini (parolanın kendisini değil), dil tercihinizi ve güvenlik için oturum bilgilerinizi (cihaz adı, IP adresi, tarayıcı bilgisi) işler. Kütüphane içeriğiniz özeldir; yöneticiler bu içeriğe varsayılan olarak erişemez. Veriler sunucuda uçtan uca şifreli değildir. Ürün analitiği varsayılan olarak kapalıdır. Hesabınızı silme talebinden 14 gün sonra verileriniz kalıcı olarak silinir."
+  },
+  "errors": {
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+    "network": "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.",
+    "invalidCredentials": "E-posta veya parola hatalı.",
+    "accountLocked": "Çok fazla başarısız deneme yapıldı. Hesap geçici olarak kilitlendi; daha sonra tekrar dene veya parolanı sıfırla.",
+    "rateLimited": "Çok fazla istek gönderildi. Lütfen biraz bekle.",
+    "tokenInvalid": "Bu bağlantı geçersiz, kullanılmış veya süresi dolmuş.",
+    "passwordTooShort": "Parola en az 8 karakter olmalı.",
+    "passwordTooLong": "Parola en fazla 128 karakter olabilir.",
+    "passwordTooCommon": "Bu parola çok yaygın. Daha az tahmin edilebilir bir parola seç.",
+    "invalidEmail": "Geçerli bir e-posta adresi yaz.",
+    "unauthenticated": "Oturumun sona erdi. Lütfen tekrar giriş yap.",
+    "validation": "Lütfen alanları kontrol et."
   }
 }

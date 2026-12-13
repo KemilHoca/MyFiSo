@@ -10,13 +10,20 @@ Requirements: Node.js 24 LTS (`.nvmrc`), pnpm 12, Docker.
 ```sh
 pnpm install
 cp apps/api/.env.example apps/api/.env
-pnpm db:up                      # PostgreSQL 18 on 127.0.0.1:5432
-pnpm --filter @myfiso/api build && pnpm --filter @myfiso/api start
+pnpm db:up                      # PostgreSQL 18 (127.0.0.1:5432) + Mailpit (http://localhost:8025)
+pnpm --filter @myfiso/api exec prisma migrate deploy
+pnpm --filter "@myfiso/api..." run build && pnpm --filter @myfiso/api start
+pnpm --filter @myfiso/api start:worker   # second terminal: sends queued e-mails
 # API: http://localhost:3000/api/v1/health  ·  docs: http://localhost:3000/api/v1/docs
-pnpm --filter @myfiso/app web   # Expo web app
+pnpm --filter @myfiso/app web   # Expo web app on http://localhost:8081
 ```
 
-Run everything in containers instead: `pnpm stack:up` (API, worker and PostgreSQL).
+Run everything in containers instead: `pnpm stack:up` (migrations, API, worker, PostgreSQL and
+Mailpit). E-mails sent in development never leave your machine; read them in Mailpit.
+
+`packages/domain` holds the validation schemas and API types shared by the API and the app. It is
+compiled to `dist/`; recursive commands (`pnpm build`, `pnpm test`, …) build it first. After
+changing it, run `pnpm --filter @myfiso/domain build` before running a single app or the API.
 
 ## Workflow
 
