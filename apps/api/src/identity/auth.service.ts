@@ -185,7 +185,7 @@ export class AuthService {
     }
 
     await this.clearFailures(user);
-    return this.completeLogin(user, input.client, input.deviceName, meta, 'password');
+    return this.startSession(user, input.client, input.deviceName, meta, 'password');
   }
 
   /** Second login step: a code from the authenticator app or a single-use recovery code. */
@@ -218,7 +218,7 @@ export class AuthService {
       });
       await this.sendSecurityNotice(user, 'recovery_code_used');
     }
-    return this.completeLogin(
+    return this.startSession(
       user,
       challenge.client,
       challenge.deviceName ?? undefined,
@@ -277,7 +277,7 @@ export class AuthService {
     });
   }
 
-  private async completeLogin(
+  private async startSession(
     user: UserRecord,
     client: 'web' | 'native',
     deviceName: string | undefined,
