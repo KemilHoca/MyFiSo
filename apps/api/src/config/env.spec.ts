@@ -1,5 +1,6 @@
+import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from './env.js';
+import { loadEnv, totpEncryptionKey } from './env.js';
 
 const validDatabaseUrl = 'postgresql://user:secret-value@localhost:5432/myfiso';
 
@@ -29,6 +30,7 @@ describe('loadEnv', () => {
       NODE_ENV: 'production',
       PORT: '8080',
       API_DOCS_ENABLED: 'true',
+      TOTP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     });
     expect(env.PORT).toBe(8080);
     expect(env.API_DOCS_ENABLED).toBe(true);
@@ -44,6 +46,27 @@ describe('loadEnv', () => {
     const run = () => loadEnv({ DATABASE_URL: validDatabaseUrl, PORT: 'not-a-port-secret-value' });
     expect(run).toThrow(/PORT/);
     expect(run).not.toThrow(/secret-value/);
+  });
+
+  it('requires a 32-byte TOTP encryption key in production only', () => {
+    const key = randomBytes(32).toString('base64');
+    expect(() => loadEnv({ DATABASE_URL: validDatabaseUrl, NODE_ENV: 'production' })).toThrow(
+      /TOTP_ENCRYPTION_KEY/,
+    );
+    const production = loadEnv({
+      DATABASE_URL: validDatabaseUrl,
+      NODE_ENV: 'production',
+      TOTP_ENCRYPTION_KEY: key,
+    });
+    expect(totpEncryptionKey(production)).toEqual(Buffer.from(key, 'base64'));
+
+    expect(() =>
+      loadEnv({
+        DATABASE_URL: validDatabaseUrl,
+        TOTP_ENCRYPTION_KEY: randomBytes(16).toString('base64'),
+      }),
+    ).toThrow(/TOTP_ENCRYPTION_KEY/);
+    expect(totpEncryptionKey(loadEnv({ DATABASE_URL: validDatabaseUrl }))).toHaveLength(32);
   });
 
   it('allows disabling rate limiting only in tests', () => {

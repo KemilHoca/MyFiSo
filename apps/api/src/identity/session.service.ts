@@ -14,6 +14,7 @@ import {
   ACCESS_TOKEN_TTL_MS,
   LAST_SEEN_UPDATE_INTERVAL_MS,
   lifetimesFor,
+  REAUTH_WINDOW_MS,
 } from './session.policy.js';
 
 export interface CreatedSession {
@@ -31,7 +32,11 @@ interface SessionUser {
 }
 
 const sessionWithUser = {
-  include: { user: { select: { role: true, emailVerifiedAt: true } } },
+  include: {
+    user: {
+      select: { role: true, emailVerifiedAt: true, totp: { select: { confirmedAt: true } } },
+    },
+  },
 } as const;
 
 /** Opaque server-side sessions with refresh-token rotation and reuse detection (ADR-0007). */
@@ -65,6 +70,8 @@ export class SessionService {
         userAgent: meta.userAgent?.slice(0, 256) ?? null,
         ipAddress: meta.ipAddress,
         lastSeenAt: now,
+        // Creating a session always follows a fresh credential check.
+        reauthenticatedAt: now,
         idleExpiresAt: new Date(now.getTime() + idleMs),
         absoluteExpiresAt,
       },
@@ -164,6 +171,42 @@ export class SessionService {
     };
   }
 
+  async markReauthenticated(sessionId: string): Promise<void> {
+    await this.prisma.session.update({
+      where: { id: sessionId },
+      data: { reauthenticatedAt: new Date() },
+    });
+  }
+
+  /** True when the user proved a credential in this session within the re-auth window. */
+  async isRecentlyAuthenticated(sessionId: string): Promise<boolean> {
+    const session = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      select: { reauthenticatedAt: true },
+    });
+    const at = session?.reauthenticatedAt;
+    return at != null && Date.now() - at.getTime() <= REAUTH_WINDOW_MS;
+  }
+
+  /** Shortens an existing session to the limits of a (new) role; never extends it. */
+  async applyRoleLifetimes(sessionId: string, role: UserRole): Promise<void> {
+    const session = await this.prisma.session.findUnique({ where: { id: sessionId } });
+    if (!session) return;
+    const { idleMs, absoluteMs } = lifetimesFor(role);
+    const absoluteExpiresAt = minDate(
+      session.absoluteExpiresAt,
+      new Date(session.createdAt.getTime() + absoluteMs),
+    );
+    const idleExpiresAt = minDate(
+      minDate(session.idleExpiresAt, new Date(Date.now() + idleMs)),
+      absoluteExpiresAt,
+    );
+    await this.prisma.session.update({
+      where: { id: sessionId },
+      data: { absoluteExpiresAt, idleExpiresAt },
+    });
+  }
+
   async revoke(sessionId: string, reason: string): Promise<void> {
     await this.prisma.session.updateMany({
       where: { id: sessionId, revokedAt: null },
@@ -239,13 +282,18 @@ function toContext(session: {
   id: string;
   userId: string;
   client: ClientKind;
-  user: { role: UserRole; emailVerifiedAt: Date | null };
+  user: {
+    role: UserRole;
+    emailVerifiedAt: Date | null;
+    totp: { confirmedAt: Date | null } | null;
+  };
 }): AuthContext {
   return {
     userId: session.userId,
     sessionId: session.id,
     role: session.user.role,
     emailVerified: session.user.emailVerifiedAt !== null,
+    mfaEnabled: session.user.totp?.confirmedAt != null,
     client: session.client,
   };
 }

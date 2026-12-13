@@ -83,11 +83,76 @@ model User {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions    Session[]
-  emailTokens EmailToken[]
-  consents    ConsentRecord[]
+  sessions        Session[]
+  emailTokens     EmailToken[]
+  consents        ConsentRecord[]
+  totp            TotpCredential?
+  recoveryCodes   RecoveryCode[]
+  loginChallenges LoginChallenge[]
 
   @@map("user")
+}
+
+/// TOTP authenticator (RFC 6238). The secret is encrypted with AES-256-GCM using
+/// `TOTP_ENCRYPTION_KEY`; the user id is bound as additional authenticated data.
+model TotpCredential {
+  userId          String    @id @map("user_id") @db.Uuid
+  secretEncrypted String    @map("secret_encrypted")
+  /// Null until the user proves the authenticator works; only confirmed credentials count.
+  confirmedAt     DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  /// Last accepted RFC 6238 time step. Codes from this step or earlier are rejected (replay).
+  lastUsedStep    Int?      @map("last_used_step")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("totp_credential")
+}
+
+/// Single-use 2FA recovery codes. Only Argon2id hashes are stored.
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@map("recovery_code")
+}
+
+/// Password accepted, second factor pending. Only the SHA-256 hash of the challenge secret is
+/// stored; no session exists until the second factor succeeds.
+model LoginChallenge {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  secretHash String        @map("secret_hash")
+  client     SessionClient
+  deviceName String?       @map("device_name")
+  attempts   Int           @default(0)
+  expiresAt  DateTime      @map("expires_at") @db.Timestamptz(3)
+  usedAt     DateTime?     @map("used_at") @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("login_challenge")
+}
+
+/// One-time code printed by the `owner:bootstrap-code` CLI command (PRD §6, ADR-0014).
+/// Bound to one e-mail address; only the SHA-256 hash is stored.
+model OwnerBootstrapCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  email     String
+  codeHash  String    @unique @map("code_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("owner_bootstrap_code")
 }
 
 enum EmailTokenPurpose {
@@ -136,6 +201,9 @@ model Session {
   ipAddress         String?       @map("ip_address") @db.Inet
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   lastSeenAt        DateTime      @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// Last time the user proved a credential in this session (login or re-authentication).
+  /// Critical actions require this to be recent (threat model T13).
+  reauthenticatedAt DateTime?     @map("reauthenticated_at") @db.Timestamptz(3)
   idleExpiresAt     DateTime      @map("idle_expires_at") @db.Timestamptz(3)
   absoluteExpiresAt DateTime      @map("absolute_expires_at") @db.Timestamptz(3)
   revokedAt         DateTime?     @map("revoked_at") @db.Timestamptz(3)

@@ -2,9 +2,15 @@ import type {
   AcceptedResponse,
   ConsentRequest,
   EmailOnlyRequest,
+  LoginMfaRequest,
   LoginRequest,
   LoginResponse,
+  MfaConfirmRequest,
+  MfaSetupResponse,
   NativeTokens,
+  OwnerClaimRequest,
+  ReauthenticateRequest,
+  RecoveryCodesResponse,
   RegisterRequest,
   ResetPasswordRequest,
   SessionResponse,
@@ -61,8 +67,46 @@ class ApiClient {
       { ...body, client: IS_WEB ? 'web' : 'native' },
       { auth: false },
     );
-    if (response.csrfToken) this.csrfToken = response.csrfToken;
-    if (response.tokens) await this.storeTokens(response.tokens);
+    return this.acceptLogin(response);
+  }
+
+  /** Second login step for accounts with 2FA. */
+  async loginMfa(body: LoginMfaRequest): Promise<LoginResponse> {
+    const response = await this.request<LoginResponse>('POST', '/auth/login/mfa', body, {
+      auth: false,
+    });
+    return this.acceptLogin(response);
+  }
+
+  reauthenticate(body: ReauthenticateRequest) {
+    return this.request<void>('POST', '/auth/reauthenticate', body);
+  }
+
+  startMfaSetup() {
+    return this.request<MfaSetupResponse>('POST', '/auth/2fa/setup');
+  }
+
+  confirmMfaSetup(body: MfaConfirmRequest) {
+    return this.request<RecoveryCodesResponse>('POST', '/auth/2fa/confirm', body);
+  }
+
+  regenerateRecoveryCodes() {
+    return this.request<RecoveryCodesResponse>('POST', '/auth/2fa/recovery-codes');
+  }
+
+  disableMfa() {
+    return this.request<void>('POST', '/auth/2fa/disable');
+  }
+
+  claimOwner(body: OwnerClaimRequest) {
+    return this.request<void>('POST', '/auth/owner/claim', body);
+  }
+
+  private async acceptLogin(response: LoginResponse): Promise<LoginResponse> {
+    if (response.status === 'authenticated') {
+      if (response.csrfToken) this.csrfToken = response.csrfToken;
+      if (response.tokens) await this.storeTokens(response.tokens);
+    }
     return response;
   }
 

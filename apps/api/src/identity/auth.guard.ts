@@ -3,9 +3,10 @@ import { Reflector } from '@nestjs/core';
 import { ApiError } from '../common/api-error.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
+import type { AuthContext } from './auth.types.js';
 import { cookieNames, readCookie } from './cookies.js';
 import { hashesEqual } from './crypto.util.js';
-import { type AuthenticatedRequest, IS_PUBLIC } from './decorators.js';
+import { ALLOW_DURING_MFA_SETUP, type AuthenticatedRequest, IS_PUBLIC } from './decorators.js';
 import { SessionService } from './session.service.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -32,12 +33,26 @@ export class AuthGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const auth = await this.authenticate(request);
+    request.auth = auth;
+
+    // PRD §5: 2FA is mandatory for Owner and Admin (threat model T11, T12).
+    if (auth.role !== 'user' && !auth.mfaEnabled) {
+      const allowed = this.reflector.getAllAndOverride<boolean | undefined>(
+        ALLOW_DURING_MFA_SETUP,
+        [context.getHandler(), context.getClass()],
+      );
+      if (!allowed) throw new ApiError(403, 'MFA_SETUP_REQUIRED');
+    }
+    return true;
+  }
+
+  private async authenticate(request: AuthenticatedRequest): Promise<AuthContext> {
     const authorization = request.headers.authorization;
     if (authorization?.startsWith('Bearer ')) {
       const auth = await this.sessions.authenticateAccess(authorization.slice(7).trim());
       if (!auth) throw new ApiError(401, 'UNAUTHENTICATED');
-      request.auth = auth;
-      return true;
+      return auth;
     }
 
     const names = cookieNames(this.env);
@@ -48,8 +63,7 @@ export class AuthGuard implements CanActivate {
 
     const auth = await this.sessions.authenticateCookie(sessionCookie);
     if (!auth) throw new ApiError(401, 'UNAUTHENTICATED');
-    request.auth = auth;
-    return true;
+    return auth;
   }
 
   private assertCsrf(request: AuthenticatedRequest, csrfCookieName: string): void {

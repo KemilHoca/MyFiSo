@@ -6,6 +6,8 @@ export interface AuthContext {
   sessionId: string;
   role: UserRole;
   emailVerified: boolean;
+  /** A confirmed TOTP authenticator exists. */
+  mfaEnabled: boolean;
   client: ClientKind;
 }
 

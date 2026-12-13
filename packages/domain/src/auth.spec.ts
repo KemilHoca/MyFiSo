@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   emailSchema,
+  loginMfaRequestSchema,
   loginRequestSchema,
   opaqueTokenSchema,
+  ownerClaimRequestSchema,
   passwordSchema,
+  reauthenticateRequestSchema,
+  recoveryCodeSchema,
   registerRequestSchema,
+  totpCodeSchema,
 } from './auth.js';
 import { LEGAL_DOCUMENTS } from './legal.js';
 
@@ -70,6 +75,47 @@ describe('loginRequestSchema', () => {
     expect(loginRequestSchema.safeParse({ email: 'a@example.com', password: 'x' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('2FA codes', () => {
+  it('accepts six-digit TOTP codes with the spaces apps display', () => {
+    expect(totpCodeSchema.parse('123 456')).toBe('123456');
+    expect(totpCodeSchema.safeParse('12345').success).toBe(false);
+    expect(totpCodeSchema.safeParse('12345a').success).toBe(false);
+  });
+
+  it('normalizes recovery codes and rejects ambiguous letters', () => {
+    expect(recoveryCodeSchema.parse('ab3de-fg7hj')).toBe('AB3DEFG7HJ');
+    expect(recoveryCodeSchema.safeParse('ABCDE-FGHIL').success).toBe(false);
+    expect(recoveryCodeSchema.safeParse('ABCDE').success).toBe(false);
+  });
+
+  it('selects the code format by method', () => {
+    const challengeToken = 'a'.repeat(40);
+    expect(
+      loginMfaRequestSchema.safeParse({ challengeToken, method: 'totp', code: '123456' }).success,
+    ).toBe(true);
+    expect(
+      loginMfaRequestSchema.safeParse({ challengeToken, method: 'totp', code: 'ABCDE-FGHJK' })
+        .success,
+    ).toBe(false);
+    expect(
+      loginMfaRequestSchema.safeParse({
+        challengeToken,
+        method: 'recovery_code',
+        code: 'ABCDE-FGHJK',
+      }).success,
+    ).toBe(true);
+    expect(reauthenticateRequestSchema.safeParse({ method: 'password' }).success).toBe(false);
+    expect(reauthenticateRequestSchema.safeParse({ method: 'totp', code: '000000' }).success).toBe(
+      true,
+    );
+  });
+
+  it('normalizes Owner bootstrap codes', () => {
+    expect(ownerClaimRequestSchema.parse({ code: 'abcd-efgh-jkmn' }).code).toBe('ABCDEFGHJKMN');
+    expect(ownerClaimRequestSchema.safeParse({ code: 'ABCD-EFGH' }).success).toBe(false);
   });
 });
 

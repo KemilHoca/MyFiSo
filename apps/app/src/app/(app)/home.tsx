@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/auth-context';
-import { Button, Message, Paragraph, Screen } from '@/ui/components';
+import { Button, Message, Paragraph, Screen, TextLink } from '@/ui/components';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -43,6 +43,7 @@ export default function HomeScreen() {
         </>
       )}
       <Paragraph muted>{t('account.placeholder')}</Paragraph>
+      <TextLink href="/security" label={t('security.title')} />
       <Button label={t('account.logout')} variant="secondary" onPress={() => void logout()} />
     </Screen>
   );

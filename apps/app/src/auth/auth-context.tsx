@@ -19,9 +19,19 @@ type AuthState =
   | { status: 'signedOut'; user: null }
   | { status: 'signedIn'; user: MeResponse };
 
+/** `challenge` is set when the account has 2FA and the code step must follow. */
+export interface LoginOutcome {
+  challenge: string | null;
+}
+
 interface AuthContextValue {
   state: AuthState;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginOutcome>;
+  completeMfa: (
+    challengeToken: string,
+    method: 'totp' | 'recovery_code',
+    code: string,
+  ) => Promise<void>;
   logout: () => Promise<void>;
   reload: () => Promise<void>;
   acceptConsent: () => Promise<void>;
@@ -63,10 +73,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signedIn]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<LoginOutcome> => {
       const name = deviceName();
       const response = await api.login({ email, password, ...(name ? { deviceName: name } : {}) });
+      if (response.status === 'mfa_required') return { challenge: response.challengeToken };
       signedIn(response.user);
+      return { challenge: null };
+    },
+    [signedIn],
+  );
+
+  const completeMfa = useCallback(
+    async (challengeToken: string, method: 'totp' | 'recovery_code', code: string) => {
+      const response = await api.loginMfa({ challengeToken, method, code });
+      if (response.status === 'authenticated') signedIn(response.user);
     },
     [signedIn],
   );
@@ -95,8 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const value = useMemo(
-    () => ({ state, login, logout, reload, acceptConsent }),
-    [state, login, logout, reload, acceptConsent],
+    () => ({ state, login, completeMfa, logout, reload, acceptConsent }),
+    [state, login, completeMfa, logout, reload, acceptConsent],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

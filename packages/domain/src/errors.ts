@@ -17,6 +17,15 @@ export const ERROR_CODES = [
   'PASSWORD_TOO_LONG',
   'PASSWORD_TOO_COMMON',
   'TOKEN_INVALID',
+  /** The action needs a password or 2FA confirmation from the last 10 minutes. */
+  'REAUTH_REQUIRED',
+  /** Owner/Admin must set up 2FA before doing anything else. */
+  'MFA_SETUP_REQUIRED',
+  'MFA_CODE_INVALID',
+  'MFA_ALREADY_ENABLED',
+  'MFA_NOT_ENABLED',
+  /** Owner and Admin accounts cannot turn 2FA off. */
+  'MFA_REQUIRED_FOR_ROLE',
   'INTERNAL_ERROR',
 ] as const;
 
