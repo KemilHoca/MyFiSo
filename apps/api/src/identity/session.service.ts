@@ -34,7 +34,12 @@ interface SessionUser {
 const sessionWithUser = {
   include: {
     user: {
-      select: { role: true, emailVerifiedAt: true, totp: { select: { confirmedAt: true } } },
+      select: {
+        role: true,
+        emailVerifiedAt: true,
+        totp: { select: { confirmedAt: true } },
+        deletionRequest: { select: { scheduledFor: true } },
+      },
     },
   },
 } as const;
@@ -207,6 +212,59 @@ export class SessionService {
     });
   }
 
+  /** The user's sessions that can still be used, most recently active first. */
+  async listActive(userId: string) {
+    const now = new Date();
+    return this.prisma.session.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        idleExpiresAt: { gt: now },
+        absoluteExpiresAt: { gt: now },
+      },
+      orderBy: { lastSeenAt: 'desc' },
+      select: {
+        id: true,
+        client: true,
+        deviceName: true,
+        userAgent: true,
+        createdAt: true,
+        lastSeenAt: true,
+      },
+    });
+  }
+
+  /**
+   * Revokes one of the user's own sessions. The user id is part of the filter, so another
+   * user's session id has no effect (IDOR). Returns false when nothing was revoked.
+   */
+  async revokeOwned(userId: string, sessionId: string, reason: string): Promise<boolean> {
+    const result = await this.prisma.session.updateMany({
+      where: { id: sessionId, userId, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: reason },
+    });
+    return result.count === 1;
+  }
+
+  /** True when the user has signed in before from this client and device or browser. */
+  async isKnownDevice(
+    userId: string,
+    client: ClientKind,
+    meta: RequestMeta & { deviceName?: string | undefined },
+  ): Promise<{ known: boolean; firstSession: boolean }> {
+    const previous = await this.prisma.session.count({ where: { userId } });
+    if (previous === 0) return { known: true, firstSession: true };
+    const matching = await this.prisma.session.count({
+      where: {
+        userId,
+        client,
+        userAgent: meta.userAgent?.slice(0, 256) ?? null,
+        ...(meta.deviceName ? { deviceName: meta.deviceName } : {}),
+      },
+    });
+    return { known: matching > 0, firstSession: false };
+  }
+
   async revoke(sessionId: string, reason: string): Promise<void> {
     await this.prisma.session.updateMany({
       where: { id: sessionId, revokedAt: null },
@@ -286,6 +344,7 @@ function toContext(session: {
     role: UserRole;
     emailVerifiedAt: Date | null;
     totp: { confirmedAt: Date | null } | null;
+    deletionRequest: { scheduledFor: Date } | null;
   };
 }): AuthContext {
   return {
@@ -294,6 +353,7 @@ function toContext(session: {
     role: session.user.role,
     emailVerified: session.user.emailVerifiedAt !== null,
     mfaEnabled: session.user.totp?.confirmedAt != null,
+    deletionPending: session.user.deletionRequest !== null,
     client: session.client,
   };
 }

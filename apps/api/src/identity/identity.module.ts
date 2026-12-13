@@ -28,6 +28,6 @@ import { TwoFactorService } from './two-factor.service.js';
     OwnerService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [SessionService, OwnerService],
+  exports: [SessionService, OwnerService, AuthService, PasswordService, EmailTokenService],
 })
 export class IdentityModule {}

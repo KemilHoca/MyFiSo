@@ -6,7 +6,13 @@ import type { Env } from '../config/env.js';
 import type { AuthContext } from './auth.types.js';
 import { cookieNames, readCookie } from './cookies.js';
 import { hashesEqual } from './crypto.util.js';
-import { ALLOW_DURING_MFA_SETUP, type AuthenticatedRequest, IS_PUBLIC } from './decorators.js';
+import {
+  ALLOW_DURING_DELETION_PENDING,
+  ALLOW_DURING_MFA_SETUP,
+  type AuthenticatedRequest,
+  IS_PUBLIC,
+  REQUIRE_VERIFIED_EMAIL,
+} from './decorators.js';
 import { SessionService } from './session.service.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -37,14 +43,25 @@ export class AuthGuard implements CanActivate {
     request.auth = auth;
 
     // PRD §5: 2FA is mandatory for Owner and Admin (threat model T11, T12).
-    if (auth.role !== 'user' && !auth.mfaEnabled) {
-      const allowed = this.reflector.getAllAndOverride<boolean | undefined>(
-        ALLOW_DURING_MFA_SETUP,
-        [context.getHandler(), context.getClass()],
-      );
-      if (!allowed) throw new ApiError(403, 'MFA_SETUP_REQUIRED');
+    if (auth.role !== 'user' && !auth.mfaEnabled && !this.flag(context, ALLOW_DURING_MFA_SETUP)) {
+      throw new ApiError(403, 'MFA_SETUP_REQUIRED');
+    }
+    if (auth.deletionPending && !this.flag(context, ALLOW_DURING_DELETION_PENDING)) {
+      throw new ApiError(403, 'ACCOUNT_DELETION_PENDING');
+    }
+    if (!auth.emailVerified && this.flag(context, REQUIRE_VERIFIED_EMAIL)) {
+      throw new ApiError(403, 'EMAIL_NOT_VERIFIED');
     }
     return true;
+  }
+
+  private flag(context: ExecutionContext, key: string): boolean {
+    return (
+      this.reflector.getAllAndOverride<boolean | undefined>(key, [
+        context.getHandler(),
+        context.getClass(),
+      ]) === true
+    );
   }
 
   private async authenticate(request: AuthenticatedRequest): Promise<AuthContext> {

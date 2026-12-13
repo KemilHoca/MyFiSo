@@ -9,7 +9,12 @@ export class EmailTokenService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Issues a new token and invalidates the user's other unused tokens of the same purpose. */
-  async issue(userId: string, purpose: EmailTokenPurpose, ttlMs: number): Promise<string> {
+  async issue(
+    userId: string,
+    purpose: EmailTokenPurpose,
+    ttlMs: number,
+    newEmail?: string,
+  ): Promise<string> {
     const token = randomSecret();
     const now = new Date();
     await this.prisma.$transaction([
@@ -21,12 +26,21 @@ export class EmailTokenService {
         data: {
           userId,
           purpose,
+          newEmail: newEmail ?? null,
           tokenHash: sha256(token),
           expiresAt: new Date(now.getTime() + ttlMs),
         },
       }),
     ]);
     return token;
+  }
+
+  /** Invalidates the user's unused tokens of one purpose (for example after an e-mail change). */
+  async revokeUnused(userId: string, purpose: EmailTokenPurpose): Promise<void> {
+    await this.prisma.emailToken.updateMany({
+      where: { userId, purpose, usedAt: null },
+      data: { usedAt: new Date() },
+    });
   }
 
   /** Time the most recent token of this purpose was issued, for resend cooldowns. */
@@ -41,10 +55,27 @@ export class EmailTokenService {
 
   /** Marks the token used and returns its user id, or null if invalid, used or expired. */
   async consume(token: string, purpose: EmailTokenPurpose): Promise<string | null> {
+    return (await this.claim(token, purpose))?.userId ?? null;
+  }
+
+  /** Like `consume`, for `change_email` links: also returns the address being confirmed. */
+  async consumeEmailChange(token: string): Promise<{ userId: string; newEmail: string } | null> {
+    const record = await this.claim(token, 'change_email');
+    return record?.newEmail ? { userId: record.userId, newEmail: record.newEmail } : null;
+  }
+
+  private async claim(token: string, purpose: EmailTokenPurpose) {
     const now = new Date();
     const record = await this.prisma.emailToken.findUnique({
       where: { tokenHash: sha256(token) },
-      select: { id: true, userId: true, purpose: true, usedAt: true, expiresAt: true },
+      select: {
+        id: true,
+        userId: true,
+        purpose: true,
+        newEmail: true,
+        usedAt: true,
+        expiresAt: true,
+      },
     });
     if (!record || record.purpose !== purpose || record.usedAt || record.expiresAt <= now) {
       return null;
@@ -54,6 +85,6 @@ export class EmailTokenService {
       where: { id: record.id, usedAt: null },
       data: { usedAt: now },
     });
-    return claimed.count === 1 ? record.userId : null;
+    return claimed.count === 1 ? record : null;
   }
 }

@@ -167,6 +167,9 @@ export interface MeResponse {
   mfaSetupRequired: boolean;
   /** Unused recovery codes left; 0 when 2FA is off. */
   recoveryCodesRemaining: number;
+  username: string | null;
+  /** Set while a deletion request can still be cancelled; ISO time of the deletion. */
+  deletionScheduledFor: string | null;
   createdAt: string;
 }
 

@@ -94,7 +94,15 @@
     "validation": "Please check the fields.",
     "mfaCodeInvalid": "Wrong or already used code. Try the current code from the app.",
     "mfaRequiredForRole": "Two-step verification cannot be turned off for this account type.",
-    "emailNotVerified": "Verify your e-mail address first."
+    "emailNotVerified": "Verify your e-mail address first.",
+    "usernameInvalid": "Usernames are 3–30 characters: letters, digits, underscore and dot. They cannot start or end with a dot or underscore.",
+    "usernameReserved": "This username is reserved. Choose another one.",
+    "usernameTaken": "This username is taken. Choose another one.",
+    "textTooLong": "This field is too long.",
+    "urlInvalid": "Links must be valid web addresses starting with http:// or https://.",
+    "emailUnchanged": "This is already your account's e-mail address.",
+    "deletionPending": "Your account is about to be deleted. Cancel the deletion to continue.",
+    "notFound": "This session no longer exists; the list was refreshed."
   },
   "mfa": {
     "loginTitle": "Two-step verification",
@@ -135,5 +143,66 @@
     "ownerSubmit": "Verify as Owner",
     "ownerInvalid": "The code is invalid, expired or was not issued for this account.",
     "back": "Back to home"
+  },
+  "profile": {
+    "title": "Profile",
+    "intro": "For now your profile is visible only to you; there is no public profile page.",
+    "username": "Username",
+    "usernameHint": "3–30 characters: letters, digits, underscore and dot. Turkish letters are converted to their English equivalents (ş → s).",
+    "displayName": "Display name",
+    "bio": "Bio",
+    "links": "Social links",
+    "linksHint": "One link per line; at most {{count}} links.",
+    "linksTooMany": "You can add at most 5 links.",
+    "language": "Language for the app and e-mails",
+    "save": "Save",
+    "saved": "Your profile was saved."
+  },
+  "accountSettings": {
+    "title": "Account settings",
+    "emailTitle": "E-mail address",
+    "emailCurrent": "Current address: {{email}}",
+    "newEmail": "New e-mail address",
+    "emailSubmit": "Send confirmation link",
+    "emailSent": "If this address is not used by another account, we sent a confirmation link to it. Until you open the link, your account keeps the old address.",
+    "passwordTitle": "Password",
+    "passwordSubmit": "Change password",
+    "passwordChanged": "Your password was changed. Sessions on other devices were signed out.",
+    "deactivateTitle": "Close account temporarily",
+    "deactivateIntro": "You are signed out on every device. Signing in again reopens the account; nothing is deleted.",
+    "deactivate": "Close account temporarily",
+    "deactivateConfirm": "Your account will be closed and signed out on every device. Are you sure?",
+    "deactivateYes": "Yes, close my account",
+    "deleteTitle": "Delete account permanently",
+    "deleteIntro": "{{days}} days after you request deletion, your account and data are deleted permanently. Until then you can sign in and cancel. Data export arrives in a later version.",
+    "delete": "I want to delete my account",
+    "deleteConfirm": "In {{days}} days your account and all its data will be deleted and cannot be restored. Sessions on other devices end now. Are you sure?",
+    "deleteYes": "Yes, delete my account",
+    "ownerProtected": "The Owner account cannot be closed or deleted from the app."
+  },
+  "sessions": {
+    "title": "Sessions",
+    "intro": "Devices and browsers where your account is signed in. If you don't recognize one, end it and change your password.",
+    "thisDevice": "this device",
+    "web": "Web",
+    "app": "App",
+    "lastSeen": "last active {{time}}",
+    "signedIn": "Signed in: {{time}}",
+    "end": "End session",
+    "endCurrent": "Sign out on this device",
+    "endOthers": "End all other sessions",
+    "othersEnded_one": "{{count}} session was ended.",
+    "othersEnded_other": "{{count}} sessions were ended."
+  },
+  "deletion": {
+    "title": "Your account will be deleted",
+    "scheduled": "Your account and data will be deleted permanently on {{date}}.",
+    "intro": "If you changed your mind, you can cancel the deletion until then and keep using your account as before.",
+    "cancel": "Cancel deletion"
+  },
+  "confirmEmail": {
+    "title": "New e-mail address",
+    "working": "Confirming your new e-mail address…",
+    "success": "Your e-mail address was changed. From now on, sign in with this address."
   }
 }

@@ -15,6 +15,8 @@ export type QueueRole = 'producer' | 'worker';
 export interface QueueDefinition {
   name: string;
   options?: QueueOptions;
+  /** Cron expression (UTC). The worker creates one job per tick through the pg-boss scheduler. */
+  cron?: string;
 }
 
 type Handler<T> = (job: Job<T>) => Promise<void>;
@@ -66,6 +68,9 @@ export class QueueService implements OnApplicationBootstrap, OnApplicationShutdo
       await this.ensureQueue(definition);
     }
     if (this.role === 'worker') {
+      for (const definition of this.definitions.values()) {
+        if (definition.cron) await this.boss.schedule(definition.name, definition.cron);
+      }
       for (const [name, handler] of this.handlers) {
         await this.boss.work<never>(name, async ([job]) => {
           if (job) await handler(job);

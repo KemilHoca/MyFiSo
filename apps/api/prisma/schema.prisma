@@ -80,6 +80,13 @@ model User {
   locale            String    @default("tr")
   failedLoginCount  Int       @default(0) @map("failed_login_count")
   lockedUntil       DateTime? @map("locked_until") @db.Timestamptz(3)
+  /// Normalized (see `normalizeUsername` in @myfiso/domain); null until the user picks one.
+  username          String?   @unique
+  displayName       String?   @map("display_name")
+  bio               String?
+  socialLinks       String[]  @default([]) @map("social_links")
+  /// Temporarily closed by the user (PRD §5). Signing in again reopens the account.
+  deactivatedAt     DateTime? @map("deactivated_at") @db.Timestamptz(3)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -89,8 +96,22 @@ model User {
   totp            TotpCredential?
   recoveryCodes   RecoveryCode[]
   loginChallenges LoginChallenge[]
+  deletionRequest AccountDeletionRequest?
 
   @@map("user")
+}
+
+/// Permanent deletion requested (PRD §5). The account is deleted by a worker job at
+/// `scheduledFor` (14 days later) unless the user cancels, which removes this row.
+model AccountDeletionRequest {
+  userId       String   @id @map("user_id") @db.Uuid
+  requestedAt  DateTime @default(now()) @map("requested_at") @db.Timestamptz(3)
+  scheduledFor DateTime @map("scheduled_for") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledFor])
+  @@map("account_deletion_request")
 }
 
 /// TOTP authenticator (RFC 6238). The secret is encrypted with AES-256-GCM using
@@ -158,6 +179,7 @@ model OwnerBootstrapCode {
 enum EmailTokenPurpose {
   verify_email
   reset_password
+  change_email
 
   @@map("email_token_purpose")
 }
@@ -167,6 +189,8 @@ model EmailToken {
   id        String            @id @default(uuid(7)) @db.Uuid
   userId    String            @map("user_id") @db.Uuid
   purpose   EmailTokenPurpose
+  /// `change_email` only: the normalized address that the link confirms.
+  newEmail  String?           @map("new_email")
   tokenHash String            @unique @map("token_hash")
   expiresAt DateTime          @map("expires_at") @db.Timestamptz(3)
   usedAt    DateTime?         @map("used_at") @db.Timestamptz(3)

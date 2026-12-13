@@ -43,7 +43,10 @@ export default function HomeScreen() {
         </>
       )}
       <Paragraph muted>{t('account.placeholder')}</Paragraph>
+      <TextLink href="/profile" label={t('profile.title')} />
+      <TextLink href="/account" label={t('accountSettings.title')} />
       <TextLink href="/security" label={t('security.title')} />
+      <TextLink href="/sessions" label={t('sessions.title')} />
       <Button label={t('account.logout')} variant="secondary" onPress={() => void logout()} />
     </Screen>
   );

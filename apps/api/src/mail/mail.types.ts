@@ -6,7 +6,16 @@ export interface MailTemplateParams {
   'account-exists': { loginLink: string; resetLink: string };
   'password-reset': { link: string; expiresInMinutes: number };
   'password-changed': { resetLink: string };
-  'security-notice': { kind: SecurityNoticeKind; link: string };
+  /** Sent to the new address of an e-mail change. */
+  'email-change': { link: string; expiresInHours: number };
+  'security-notice': {
+    kind: SecurityNoticeKind;
+    link: string;
+    /** ISO time shown in the text (sign-in time, deletion date). */
+    at?: string;
+    /** Short context shown in the text (device, new address). Escaped like everything else. */
+    detail?: string;
+  };
 }
 
 /** Account security changes the user is told about by e-mail (PRD §5). */
@@ -16,7 +25,16 @@ export type SecurityNoticeKind =
   | 'recovery_codes_regenerated'
   | 'recovery_code_used'
   | 'mfa_reset_by_operator'
-  | 'owner_role_granted';
+  | 'owner_role_granted'
+  | 'new_sign_in'
+  | 'password_changed'
+  | 'email_change_requested'
+  | 'email_changed'
+  | 'account_deactivated'
+  | 'account_reactivated'
+  | 'deletion_requested'
+  | 'deletion_cancelled'
+  | 'account_deleted';
 
 export type MailTemplateId = keyof MailTemplateParams;
 

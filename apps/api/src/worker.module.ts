@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountMaintenanceModule } from './account/account-maintenance.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -15,6 +16,7 @@ import { QueueModule } from './queue/queue.module.js';
     QueueModule.forRoot('worker'),
     AuditModule,
     MailModule,
+    AccountMaintenanceModule,
   ],
 })
 export class WorkerModule {}

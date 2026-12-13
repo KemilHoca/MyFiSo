@@ -26,7 +26,13 @@ import { AuthService, type LoginResult } from './auth.service.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
 import { clearSessionCookies, cookieNames, readCookie, setSessionCookies } from './cookies.js';
 import { randomSecret } from './crypto.util.js';
-import { AllowDuringMfaSetup, CurrentAuth, Meta, Public } from './decorators.js';
+import {
+  AllowDuringDeletionPending,
+  AllowDuringMfaSetup,
+  CurrentAuth,
+  Meta,
+  Public,
+} from './decorators.js';
 
 const ACCEPTED: AcceptedResponse = { status: 'accepted' };
 const STRICT = { default: { limit: 5, ttl: 60_000 } };
@@ -147,6 +153,7 @@ export class AuthController {
   }
 
   @AllowDuringMfaSetup()
+  @AllowDuringDeletionPending()
   @Post('logout')
   @HttpCode(204)
   async logout(
@@ -159,6 +166,7 @@ export class AuthController {
 
   /** Current user; for web sessions also returns the CSRF token to keep in memory. */
   @AllowDuringMfaSetup()
+  @AllowDuringDeletionPending()
   @Get('session')
   async session(@CurrentAuth() auth: AuthContext, @Req() req: Request): Promise<SessionResponse> {
     const response: SessionResponse = { user: await this.auth.me(auth.userId) };

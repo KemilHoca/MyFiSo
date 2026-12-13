@@ -94,7 +94,15 @@
     "validation": "Lütfen alanları kontrol et.",
     "mfaCodeInvalid": "Kod hatalı veya zaten kullanılmış. Uygulamadaki güncel kodu dene.",
     "mfaRequiredForRole": "Bu hesap türünde iki adımlı doğrulama kapatılamaz.",
-    "emailNotVerified": "Bu işlem için önce e-posta adresini doğrulamalısın."
+    "emailNotVerified": "Bu işlem için önce e-posta adresini doğrulamalısın.",
+    "usernameInvalid": "Kullanıcı adı 3–30 karakter olmalı; harf, rakam, alt çizgi ve nokta kullanabilirsin. Nokta veya alt çizgiyle başlayıp bitemez.",
+    "usernameReserved": "Bu kullanıcı adı ayrılmış. Başka bir ad seç.",
+    "usernameTaken": "Bu kullanıcı adı kullanılıyor. Başka bir ad seç.",
+    "textTooLong": "Bu alan çok uzun.",
+    "urlInvalid": "Bağlantılar http:// veya https:// ile başlayan geçerli web adresleri olmalı.",
+    "emailUnchanged": "Bu zaten hesabının e-posta adresi.",
+    "deletionPending": "Hesabın silinmek üzere. Devam etmek için silme talebini iptal et.",
+    "notFound": "Bu oturum artık yok; listeyi yeniledik."
   },
   "mfa": {
     "loginTitle": "İki adımlı doğrulama",
@@ -135,5 +143,66 @@
     "ownerSubmit": "Owner olarak doğrula",
     "ownerInvalid": "Kod geçersiz, süresi dolmuş veya bu hesap için verilmemiş.",
     "back": "Ana sayfaya dön"
+  },
+  "profile": {
+    "title": "Profil",
+    "intro": "Profilin şimdilik yalnızca sana görünür; herkese açık profil sayfası yok.",
+    "username": "Kullanıcı adı",
+    "usernameHint": "3–30 karakter: harf, rakam, alt çizgi ve nokta. Türkçe harfler İngilizce karşılıklarına çevrilir (ş → s).",
+    "displayName": "Görünen ad",
+    "bio": "Biyografi",
+    "links": "Sosyal bağlantılar",
+    "linksHint": "Her satıra bir bağlantı; en fazla {{count}} bağlantı.",
+    "linksTooMany": "En fazla 5 bağlantı ekleyebilirsin.",
+    "language": "Uygulama ve e-posta dili",
+    "save": "Kaydet",
+    "saved": "Profilin kaydedildi."
+  },
+  "accountSettings": {
+    "title": "Hesap ayarları",
+    "emailTitle": "E-posta adresi",
+    "emailCurrent": "Şu anki adres: {{email}}",
+    "newEmail": "Yeni e-posta adresi",
+    "emailSubmit": "Onay bağlantısı gönder",
+    "emailSent": "Bu adres başka bir hesapta kullanılmıyorsa yeni adrese bir onay bağlantısı gönderdik. Bağlantıyı açana kadar hesabın eski adresi kullanır.",
+    "passwordTitle": "Parola",
+    "passwordSubmit": "Parolayı değiştir",
+    "passwordChanged": "Parolan değiştirildi. Diğer cihazlardaki oturumlar kapatıldı.",
+    "deactivateTitle": "Hesabı geçici olarak kapat",
+    "deactivateIntro": "Tüm cihazlardan çıkış yapılır. Tekrar giriş yaptığında hesabın yeniden açılır; verilerin silinmez.",
+    "deactivate": "Hesabı geçici olarak kapat",
+    "deactivateConfirm": "Hesabın kapatılacak ve tüm cihazlardan çıkış yapılacak. Emin misin?",
+    "deactivateYes": "Evet, hesabımı kapat",
+    "deleteTitle": "Hesabı kalıcı olarak sil",
+    "deleteIntro": "Silme talebinden {{days}} gün sonra hesabın ve verilerin kalıcı olarak silinir. Bu süre içinde giriş yapıp talebi iptal edebilirsin. Veri dışa aktarma sonraki sürümlerde gelecek.",
+    "delete": "Hesabımı silmek istiyorum",
+    "deleteConfirm": "{{days}} gün sonra hesabın ve tüm verilerin geri getirilemeyecek şekilde silinecek. Diğer cihazlardaki oturumlar hemen kapatılır. Emin misin?",
+    "deleteYes": "Evet, hesabımı sil",
+    "ownerProtected": "Owner hesabı uygulama içinden kapatılamaz veya silinemez."
+  },
+  "sessions": {
+    "title": "Oturumlar",
+    "intro": "Hesabının açık olduğu cihaz ve tarayıcılar. Tanımadığın bir oturum varsa kapat ve parolanı değiştir.",
+    "thisDevice": "bu cihaz",
+    "web": "Web",
+    "app": "Uygulama",
+    "lastSeen": "son etkinlik {{time}}",
+    "signedIn": "Giriş: {{time}}",
+    "end": "Oturumu kapat",
+    "endCurrent": "Bu cihazdan çıkış yap",
+    "endOthers": "Diğer tüm oturumları kapat",
+    "othersEnded_one": "{{count}} oturum kapatıldı.",
+    "othersEnded_other": "{{count}} oturum kapatıldı."
+  },
+  "deletion": {
+    "title": "Hesabın silinecek",
+    "scheduled": "Hesabın ve verilerin {{date}} tarihinde kalıcı olarak silinecek.",
+    "intro": "Fikrini değiştirdiysen bu tarihe kadar silme talebini iptal edebilirsin. İptal edersen hesabını eskisi gibi kullanmaya devam edersin.",
+    "cancel": "Silme talebini iptal et"
+  },
+  "confirmEmail": {
+    "title": "Yeni e-posta adresi",
+    "working": "Yeni e-posta adresin onaylanıyor…",
+    "success": "E-posta adresin değiştirildi. Bundan sonra bu adresle giriş yapabilirsin."
   }
 }
