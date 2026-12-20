@@ -44,7 +44,7 @@
     "@eslint/js": "catalog:",
     "@myfiso/config": "workspace:*",
     "@nestjs/testing": "^12.6.3",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.31",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "catalog:",
